@@ -69,7 +69,7 @@ main{padding-block:24px 60px}
 #play>.top{background:var(--felt);color:#fff;padding:10px 20px;display:flex;gap:16px;align-items:center;justify-content:space-between}
 #play .top h2{font-size:23px}#play .top button{background:none;color:#fff;border-color:#ffffff80}
 #j-stage{position:relative;overflow:hidden;display:flex;align-items:center}
-#j-roll{will-change:transform;flex:none}#j-roll svg{display:block}
+#j-roll{will-change:transform;flex:none}#j-roll.mem{padding-bottom:36px}#j-roll.page{flex:1;width:100%;max-height:100%;overflow-y:auto;will-change:auto}#j-roll svg{display:block}
 #j-head{position:absolute;top:4%;bottom:4%;left:30%;width:4px;margin-left:-2px;background:var(--now);opacity:.45;border-radius:2px}
 #j-count{position:absolute;left:0;width:30%;top:50%;transform:translateY(-50%);text-align:center;font:600 120px/1 Literata,Georgia,serif;color:var(--felt);text-shadow:0 0 14px #fff,0 0 14px #fff}
 #j-over{position:absolute;inset:auto 0 0;text-align:center;padding:10px 20px;background:#fffffff0;font:600 25px/1.3 Literata,Georgia,serif}
@@ -77,10 +77,10 @@ main{padding-block:24px 60px}
 #j-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 20px;padding:10px 20px}
 #j-kb{height:clamp(80px,15vh,130px)}
 .deg{display:flex}.deg div{width:230px;flex:none;border-left:2px solid var(--line);padding-left:14px;font:600 84px/1.1 Literata,Georgia,serif}.deg small{display:block;font:600 24px/1.3 Figtree,sans-serif;min-height:1.3em}
-.deg .st-ok{color:var(--ok)}.deg .st-bad{color:var(--bad)}
-.goals{display:grid;gap:14px;margin:auto;padding:20px;font-size:24px}.goals p::before{content:"○ ";color:var(--soft)}.goals p.ok{color:var(--ok)}.goals p.ok::before{content:"● ";color:var(--ok)}
+.tps{display:flex;margin-top:12px}.tps i{width:57.5px;flex:none;height:14px;border-left:3px solid var(--soft);opacity:.45}.tps i:first-child{height:22px;opacity:1;border-color:var(--ink)}.deg .st-ok{color:var(--ok)}.deg .st-bad{color:var(--bad)}
+.goals{display:grid;gap:14px;margin:auto;padding:20px 28px 90px;font-size:24px;max-width:900px;overflow-wrap:break-word}#play .top>div:first-child{flex:1 1 260px}#play .top{flex-wrap:wrap}.goals p::before{content:"○ ";color:var(--soft)}.goals p.ok{color:var(--ok)}.goals p.ok::before{content:"● ";color:var(--ok)}
 .goals h2{font-size:34px}.goals.txt p::before{content:none}.goals.txt p{max-width:46ch}
-.mem .vf-stavenote,.mem .vf-beam,.mem .vf-stem{opacity:0}.mem .st-ok,.mem .st-bad,.mem .st-ok .vf-stem,.mem .st-bad .vf-stem{opacity:1}
+.ryt{display:none!important}.mem .ryt{display:block!important}.mem .vf-stavenote,.mem .vf-beam,.mem .vf-stem{opacity:0}.mem .st-ok,.mem .st-bad,.mem .st-ok .vf-stem,.mem .st-bad .vf-stem{opacity:1}
 #j-roll.step{transition:transform .18s}
 </style>
 <div id="play" hidden>
@@ -857,7 +857,7 @@ function nameOf(x){
   if(x.kind==='imp')return'Improvisation en '+low(key(x.pc,x.mode).title);
   const p=x.spec;return TN[p.type]+(p.type==='gamme'?', '+(p.oct===2?'deux octaves':'une octave'):'')+', '+low(key(p.pc,p.mode).title);
 }
-const subOf=x=>x.kind==='imp'?'Une minute, tempo libre':x.kind==='theo'?'Huit questions, tu réponds en jouant':x.kind==='lecon'?'Lis, puis joue la tonique':(x.kind==='deg'?'Main au choix':HN[x.spec.type==='cad'?'RL':x.spec.hands].replace(/^m/,'M'))+' · noire à '+x.bpm+(x.mem?' · de mémoire':'');
+const subOf=x=>x.kind==='imp'?'Une minute, tempo libre':x.kind==='theo'?'Huit questions, tu réponds en jouant':x.kind==='lecon'?'Lis, puis joue la tonique':(x.kind==='deg'?'Main au choix · un accord tous les 4 temps':HN[x.spec.type==='cad'?'RL':x.spec.hands].replace(/^m/,'M'))+' · noire à '+x.bpm+(x.mem?' · de mémoire':'');
 function programme(){
   if(!D()||D().d!==today())buildDay();const d=D(),end=d.pos>=d.x.length;
   $('g-title').textContent=end?'Séance terminée':'Séance du jour';$('g-sub').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})+(end?' · La suite revient demain.':` · environ ${Math.max(1,Math.round(total(d.x.slice(d.pos))))} min${d.pos?' restantes':''}`);
@@ -882,7 +882,7 @@ function wait(sec,txt,f,c){let n=sec;const show=()=>over(typeof txt==='function'
 // entraînement : la partition attend chaque note, sans tempo
 function train(){
   halt();J.train=true;$('j-train').textContent='Jouer au tempo';$('j-roll').className='step';$('j-stat').textContent='';
-  J.U.forEach(u=>{u.st=null;u.got=new Set();if(J.x.kind==='deg'){const e=$('j-roll').firstChild.children[u.i];e.className='';e.lastChild.textContent=''}else drawn[u.i].forEach(n=>n.getSVGElement?.()?.classList.remove('st-ok','st-bad'))});
+  J.U.forEach(u=>{u.st=null;u.got=new Set();if(J.x.kind==='deg'){const e=$('j-roll').firstChild.children[u.i];e.className='';e.children[0].textContent=''}else drawn[u.i].forEach(n=>n.getSVGElement?.()?.classList.remove('st-ok','st-bad'))});
   const deg=J.x.kind==='deg',n=J.pts.length;let i=0,err=0;
   const show=()=>{roll(J.pts[i][1]);if(deg){hint($('j-kb'),[]);over('Joue l’accord du degré '+ROM[J.x.ds[i]])}else{hint($('j-kb'),[...J.ex.st[i].R,...J.ex.st[i].L]);over(J.ex.st[i].lab||'Entraînement : prends ton temps, la partition t’attend')}};
   show();
@@ -896,6 +896,14 @@ function train(){
       else wait(3,'Sans faute ! On passe au tempo.',()=>{J.train=false;prepare(3)},'ok')}};
 }
 
+// ligne de rythme : mêmes durées et mêmes positions que la partition, sans aucune hauteur de note
+function rythme(st,sc){
+  const y=40,R=5.6,h=[];let b=0;const n=st.map((s,i)=>{const o={x:J.pts[i][1]/sc,d:s.beats,g:Math.floor(b/2)};b+=s.beats;return o});
+  n.forEach((o,i)=>{const open=o.d>=2,X=o.x+R*.92;h.push(`<ellipse cx="${o.x}" cy="${y}" rx="${o.d>=4?R*1.25:R}" ry="${R*.72}" transform="rotate(${o.d>=4?0:-20} ${o.x} ${y})" fill="${open?'none':'#1a1517'}" stroke="#1a1517" stroke-width="${open?1.9:.6}"/>`);
+    if(o.d<4)h.push(`<path d="M${X} ${y-1.5}V10" stroke="#1a1517" stroke-width="1.4"/>`);
+    if(o.d===.5){const q=n[i+1],p=n[i-1],lie=z=>z&&z.d===.5&&z.g===o.g;if(lie(q))h.push(`<path d="M${X-.7} 12H${q.x+R*.92+.7}" stroke="#1a1517" stroke-width="4.4"/>`);else if(!lie(p))h.push(`<path d="M${X} 10c1 6 7 7 5 15" fill="none" stroke="#1a1517" stroke-width="1.8"/>`)}});
+  const w=$('j-roll').firstElementChild.width.baseVal.value/sc;return`<svg class="ryt" width="${w*sc}" height="${52*sc}" viewBox="0 0 ${w} 52" aria-hidden="true"><path d="M0 ${y}H${w}" stroke="#ddd3d6"/>${h.join('')}</svg>`}
+
 function prepare(sec=5){ // sec : secondes de préparation ; -1 : dessine sans lancer
   halt();if(D().pos>=D().x.length){$('j-quit').click();return}
   const x=J.x=D().x[D().pos],play=x.kind==='score'||x.kind==='deg';if(sec>=0)J.train=false;
@@ -906,19 +914,19 @@ function prepare(sec=5){ // sec : secondes de préparation ; -1 : dessine sans l
   // unités : un groupe de notes attendu à un instant, par main
   const U=J.U=[];let b=0;J.pts=[];
   if(x.kind==='score'){
-    const ex=J.ex=build(x.spec);engrave($('j-roll'),ex,Math.min(2,Math.max(.9,($('j-stage').clientHeight-50)/(ex.st[0].R.length&&ex.st[0].L.length?290:230))));
+    const ex=J.ex=build(x.spec),sc=Math.min(2,Math.max(.8,($('j-stage').clientHeight-70)/((ex.st[0].R.length&&ex.st[0].L.length?290:230)+(x.mem?52:0))));engrave($('j-roll'),ex,sc);
     if(!drawn.length)return pause('La partition n’a pas pu se charger. Vérifie la connexion internet, puis recharge la page.');
-    ex.st.forEach((s,i)=>{J.pts.push([b,drawn[i][0].px()]);for(const h of ['R','L'])if(s[h].length)U.push({b,len:s.beats,h,i,need:s[h].map(n=>n.m),got:new Set()});b+=s.beats});
+    ex.st.forEach((s,i)=>{J.pts.push([b,drawn[i][0].px()]);for(const h of ['R','L'])if(s[h].length)U.push({b,len:s.beats,h,i,need:s[h].map(n=>n.m),got:new Set()});b+=s.beats});if(x.mem)$('j-roll').insertAdjacentHTML('afterbegin',rythme(ex.st,sc));
     const m=ex.st.flatMap(q=>[...q.R,...q.L]).map(n=>n.m);keyboard($('j-kb'),Math.min(...m),Math.max(...m));hint($('j-kb'),[...ex.st[0].R,...ex.st[0].L]);
   }else{
-    const k=J.k=key(x.pc,x.mode);$('j-roll').innerHTML='<div class="deg">'+x.ds.map(d=>`<div>${ROM[d]}<small></small></div>`).join('')+'</div>';
-    x.ds.forEach((d,i)=>{const c=chord(k,d);U.push({b,len:4,i,name:c.name,need:c.pcs,got:new Set()});J.pts.push([b,i*232+14]);b+=4});
+    const k=J.k=key(x.pc,x.mode);$('j-roll').innerHTML='<div class="deg">'+x.ds.map(d=>`<div>${ROM[d]}<small></small><span class="tps"><i></i><i></i><i></i><i></i></span></div>`).join('')+'</div>';
+    x.ds.forEach((d,i)=>{const c=chord(k,d);U.push({b,len:4,i,name:c.name,need:c.pcs,got:new Set()});J.pts.push([b,i*230+16]);b+=4});
     keyboard($('j-kb'),48,83);
   }
   J.tot=b;roll(J.pts[0][1]);
-  if(sec>0)wait(sec,n=>`${$('j-roll').className==='mem'?'De mémoire, les notes apparaissent quand tu les joues':'Place tes mains'} : départ dans ${n}`,run2);
+  if(sec>0)wait(sec,n=>`${$('j-roll').className==='mem'?'De mémoire, avec le rythme pour repère':'Place tes mains'} : départ dans ${n}`,run2);
 }
-function paintU(u,c){u.st=c;if(J.x.kind==='deg'){const e=$('j-roll').firstChild.children[u.i];e.className='st-'+c;e.lastChild.textContent=u.name}
+function paintU(u,c){u.st=c;if(J.x.kind==='deg'){const e=$('j-roll').firstChild.children[u.i];e.className='st-'+c;e.children[0].textContent=u.name}
   else drawn[u.i].filter(n=>n.hand===u.h).forEach(n=>{const e=n.getSVGElement?.();if(e){e.classList.remove('st-ok','st-bad');e.classList.add('st-'+c)}});
   const d=J.U.filter(v=>v.st);$('j-stat').textContent=`${d.filter(v=>v.st==='ok').length} juste${d.filter(v=>v.st==='ok').length>1?'s':''} sur ${J.U.length}`}
 async function run2(){
@@ -962,7 +970,7 @@ function next(){
   done(J.x);D().pos++;J.fails=0;J.slow=false;save();
   if(D().pos>=D().x.length){halt();logTime();J.paused=true;$('j-train').hidden=$('j-redo').hidden=true;$('j-pause').textContent='Terminer';over('Séance terminée, bravo ! La suite revient demain.','ok')}
 }
-const page2=(h,ps,c='')=>{$('j-roll').style.margin='auto';$('j-roll').innerHTML=`<div class="goals ${c}"><h2>${esc(h)}</h2>${ps.map(p=>`<p>${esc(p)}</p>`).join('')}</div>`;return[...$('j-roll').querySelectorAll('p')]};
+const page2=(h,ps,c='')=>{$('j-roll').className='page';$('j-roll').innerHTML=`<div class="goals ${c}"><h2>${esc(h)}</h2>${ps.map(p=>`<p>${esc(p)}</p>`).join('')}</div>`;return[...$('j-roll').querySelectorAll('p')]};
 function prepLesson(x){
   const k=key(x.pc,x.mode);page2(k.title,x.txt,'txt');keyboard($('j-kb'),48,83);
   Object.entries($('j-kb').k).forEach(([m,e])=>e.classList.toggle('in',k.s.includes(mod(m-k.pc,12))));over(`Quand c’est lu, joue ${k.name(0)} pour continuer.`);
@@ -1003,7 +1011,7 @@ function prepTheo(){
 }
 function prepImp(x,sec=8){
   const k=key(x.pc,x.mode),G=[[()=>'Au moins 24 notes, dont 90 % dans la gamme',ev=>ev.length>=24&&ev.filter(e=>k.s.includes(mod(e.m-k.pc,12))).length>=.9*ev.length],...x.g.map(g=>GOALS[g])];
-  $('j-roll').style.margin='auto';$('j-roll').innerHTML=`<div class="goals"><h2>${esc([0,1,2,3,4,5,6].map(k.name).join(' '))}</h2>${G.map(g=>`<p>${esc(g[0](k))}</p>`).join('')}</div>`;
+  $('j-roll').className='page';$('j-roll').innerHTML=`<div class="goals"><h2>${esc([0,1,2,3,4,5,6].map(k.name).join(' '))}</h2>${G.map(g=>`<p>${esc(g[0](k))}</p>`).join('')}</div>`;
   keyboard($('j-kb'),48,83);Object.entries($('j-kb').k).forEach(([m,e])=>e.classList.toggle('in',k.s.includes(mod(m-k.pc,12))));
   wait(sec===2?2:8,n=>`Lis les consignes : départ dans ${n}`,()=>{over('');const ev=[],end=performance.now()+6e4,ps=[...$('j-roll').querySelectorAll('p')];
     const chk=()=>G.map((g,i)=>{const r=g[1](ev,k);ps[i].classList.toggle('ok',r);return r});
