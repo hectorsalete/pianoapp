@@ -531,13 +531,13 @@ const loadPdf=async data=>{if(!window.pdfjsLib)throw Error('lib');pdfjsLib.Globa
 $('p-file').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;let bad=[],last=null,k=0;
   for(const f of fs){$('p-msg').textContent=fs.length>1?`Lecture des partitions : ${++k} sur ${fs.length}…`:'Lecture de la partition…';const t=f.name.replace(/\.pdf$/i,'').normalize('NFC');
     try{const data=await f.arrayBuffer(),d=await loadPdf(data);let n=0,L=null;try{L=await lirePdf(d);n=L.pas.length}catch(x){console.warn(x)}
-      let p=S.pieces.find(q=>q.t===t);if(!p){p={id:'p'+Date.now()+k,t,pass:[]};S.pieces.push(p)}await store('readwrite',s=>s.put(data,p.id));p.lu=n;if(n){p.cle=L.cle;p.cut=decouper(L)}save();last=p;d.destroy?.()}
+      let p=S.pieces.find(q=>q.t===t);if(!p){p={id:'p'+Date.now()+k,t,pass:[]};S.pieces.push(p)}await store('readwrite',s=>s.put(data,p.id));p.lu=n;if(n)redecoupe(p,L);save();last=p;d.destroy?.()}
     catch(err){bad.push(t)}}
   S.pieces.sort((a,b)=>a.t.localeCompare(b.t,'fr'));save();pieceList();
   $('p-msg').textContent=bad.length?`Non ajouté${bad.length>1?'s':''} : ${bad.join(', ')}. Vérifie que le fichier s’ouvre ailleurs et qu’il reste de la place sur l’iPad.`:'';if(fs.length===1&&last)await openPiece(last)};
 async function openPiece(p){P=p;pg=1;doc=null;lec=null;$('l-open').disabled=true;$('l-info').textContent='Lecture des notes…';pane('piece');$('p-title').textContent=p.t;selOff();passList();
   try{const d=await store('readonly',s=>s.get(p.id));if(!d)throw 0;doc=await loadPdf(d);await page();
-    try{lec=await lirePdf(doc)}catch(x){lec=null;console.warn(x)}if(P!==p)return false;p.lu=lec?.pas.length||0;if(p.lu&&!p.cut){p.cle=lec.cle;p.cut=decouper(lec)}save();$('l-open').disabled=!p.lu;$('l-info').textContent=p.lu?`${new Set(lec.pas.map(s=>s.u)).size} mesures lues`:'Les notes de ce PDF ne sont pas lisibles : c’est le plus souvent un scan. Encadre un passage et enregistre ton modèle.';return true}catch(e){pieceList();$('p-msg').textContent='Le PDF de « '+p.t+' » n’est plus dans ce navigateur. Ajoute-le à nouveau.';return false}}
+    try{lec=await lirePdf(doc)}catch(x){lec=null;console.warn(x)}if(P!==p)return false;p.lu=lec?.pas.length||0;if(p.lu&&p.lv!==LECTEUR)redecoupe(p,lec);save();$('l-open').disabled=!p.lu;$('l-info').textContent=p.lu?`${new Set(lec.pas.map(s=>s.u)).size} mesures lues`:'Les notes de ce PDF ne sont pas lisibles : c’est le plus souvent un scan. Encadre un passage et enregistre ton modèle.';return true}catch(e){pieceList();$('p-msg').textContent='Le PDF de « '+p.t+' » n’est plus dans ce navigateur. Ajoute-le à nouveau.';return false}}
 const STG=['Lire','Main droite','Main gauche','Ensemble, lent','De mémoire'];
 function passList(){$('p-pass').innerHTML=P.pass.map((q,i)=>`<div><span><b>${esc(q.n)}</b><br><span class="muted">${due(q)?'À travailler':'À revoir le '+q.due.split('-').reverse().slice(0,2).join('/')} · ${STG[q.ph||0]}</span></span><button data-w="${i}">Travailler</button></div>`).join('')}
 $('p-pass').onclick=e=>{const w=e.target.dataset.w;if(w)work(P.pass[w])};
@@ -600,7 +600,7 @@ async function relever(page){
   let m=vp.transform.slice(),st=[],f=null,size=0,tm=[1,0,0,1,0,0],lm=tm,lead=0,cs=0,ws=0,hs=1,rise=0,segs=[],curves=[],lw=1,x=0,y=0,sx=0,sy=0,sub=0,cur=null;const G=[],Hs=[],V=[],K=[],T=[],B=[];
   const line=(a,b,c,d,w=0)=>{if(Math.abs(b-d)<.6&&Math.abs(a-c)>1)Hs.push({x:Math.min(a,c),X:Math.max(a,c),y:(b+d)/2,w});else if(Math.abs(a-c)<.6&&Math.abs(b-d)>1)V.push({x:(a+c)/2,y:Math.min(b,d),Y:Math.max(b,d)})};
   const box=(x,y,X,Y)=>{if(Y-y<2.2&&X-x>3*(Y-y))Hs.push({x,X,y:(y+Y)/2,w:Y-y});else if(X-x<4&&Y-y>4*(X-x))V.push({x:(x+X)/2,y,Y})};
-  const paint=stroke=>{if(!stroke&&(segs.length||curves.length)){const xs=[...segs.flatMap(s=>[s[0],s[2]]),...curves.flatMap(c=>[c.x,c.X])],ys=[...segs.flatMap(s=>[s[1],s[3]]),...curves.flatMap(c=>[c.y,c.Y])];B.push({x:Math.min(...xs),X:Math.max(...xs),y:Math.min(...ys),Y:Math.max(...ys),c:curves.reduce((a,c)=>a+c.n,0),l:segs.length})}
+  const paint=stroke=>{if(!stroke&&(segs.length||curves.length)){const xs=[...segs.flatMap(s=>[s[0],s[2]]),...curves.flatMap(c=>[c.x,c.X])],ys=[...segs.flatMap(s=>[s[1],s[3]]),...curves.flatMap(c=>[c.y,c.Y])];B.push({x:Math.min(...xs),X:Math.max(...xs),y:Math.min(...ys),Y:Math.max(...ys),c:curves.reduce((a,c)=>a+c.n,0),l:segs.length,p:[...segs.flatMap(s=>[[s[0],s[1]],[s[2],s[3]]]),...curves.flatMap(c=>c.pts)]})}
     if(stroke)segs.forEach(s=>line(...s));else{const by={};segs.forEach(s=>(by[s[4]]??=[]).push(s));Object.values(by).forEach(l=>{if(l.length<3||l.length>8)return;const xs=l.flatMap(s=>[s[0],s[2]]),ys=l.flatMap(s=>[s[1],s[3]]);box(Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys))})}
     curves.forEach(c=>K.push(c));segs=[];curves=[];cur=null};
   for(let i=0;i<ol.fnArray.length;i++){const fn=ol.fnArray[i],a=ol.argsArray[i];
@@ -640,12 +640,12 @@ async function relever(page){
 function formes(B,S,G){
   if(!S.length)return;const sp=S[0].sp;
   for(const b of B){const w=(b.X-b.x)/sp,h=(b.Y-b.y)/sp,cy=(b.y+b.Y)/2,put=(s,y)=>G.push({s,x:b.x,y,z:sp*4*(s==="n"||s==="N"?h:1),w:b.X-b.x});
+    if(h>2.2&&h<3.3&&w>.45&&w<1.2){ // altérations : largeur et coins occupés (le soupir, plus large, est exclu)
+      const hd=b.p.some(([x,y])=>y<b.y+(b.Y-b.y)*.22&&x>b.x+(b.X-b.x)*.6),bg=b.p.some(([x,y])=>y>b.Y-(b.Y-b.y)*.22&&x<b.x+(b.X-b.x)*.4);
+      if(hd&&bg&&b.l>=10&&w>.7)put(1,cy);else if(w<.76&&h>2.4)put(0,cy);else if(!hd&&bg&&w<1&&h<2.95)put(-1,b.Y-sp*.7);continue}
     if(h>.6&&h<1.12&&b.c>=4&&w/h>1.08&&(w>.72&&w<1.45||w>1.55&&w<1.95)&&b.c<30)put(b.c>=8&&b.l<6||w>1.5?'N':'n',cy);
     else if(w>2.4&&w<3&&h>6.6&&h<7.8&&b.c>15)put('G',S.reduce((a,s)=>Math.abs(s.Y-sp-cy)<Math.abs(a-cy)?s.Y-sp:a,1e9));
-    else if(w>1.9&&w<2.95&&h>2.9&&h<3.7&&b.c>8)put('F',S.reduce((a,s)=>Math.abs(s.y+sp-cy)<Math.abs(a-cy)?s.y+sp:a,1e9));
-    else if(h>2.2&&h<2.62&&w>.7&&w<1.05&&b.c>=5)put(-1,cy+sp*.53);
-    else if(h>2.55&&h<2.95&&w>.84&&w<1.15)put(1,cy);
-    else if(h>2.5&&h<3&&w>.5&&w<.8)put(0,cy)}
+    else if(w>1.9&&w<2.95&&h>2.9&&h<3.7&&b.c>8)put('F',S.reduce((a,s)=>Math.abs(s.y+sp-cy)<Math.abs(a-cy)?s.y+sp:a,1e9));}
 }
 
 // 2. portées : cinq lignes longues, régulièrement espacées
@@ -655,7 +655,7 @@ function portees(H,W){
   const g=L.filter(l=>l.len>W*.12&&l.len>(l.X-l.x)*.8),out=[];let fin=-1;
   for(let i=0;i<g.length;i++){const a=g[i];if(a.y<=fin)continue;let best=null;
     for(let j=i+1;j<g.length&&!best;j++){const d=g[j].y-a.y;if(d<2)continue;if(d>16)break;const s=[a];
-      for(let q=1;q<5;q++){const l=g.filter(l=>Math.abs(l.y-a.y-q*d)<d*.1&&Math.abs(l.x-a.x)<d*3&&Math.abs(l.X-a.X)<d*3)[0];if(!l)break;s.push(l)}
+      for(let q=1;q<5;q++){const l=g.filter(l=>Math.abs(l.y-a.y-q*d)<Math.max(.5,d*.17)&&Math.abs(l.x-a.x)<d*3&&Math.abs(l.X-a.X)<d*3)[0];if(!l)break;s.push(l)}
       if(s.length===5)best={y:a.y,Y:s[4].y,sp:(s[4].y-a.y)/4,x:a.x,X:a.X}}
     if(best){out.push(best);fin=best.Y+best.sp*.5}}
   return out;
@@ -691,8 +691,11 @@ function lirePage(R,etat){
       const v=r.every(x=>x===r[0])?r[0]:0;return{v,all:r}};
     const n0=Math.min(...notes.map(n=>n.x)),K0=keyAt(P[0].x-sp,n0);
     let ks=[{x:-1e9,k:K0.v==='nat'?0:K0.v}];const clefStart=stf.every(f=>f.cl[0].x>-1e8);if(!clefStart&&!K0.v)ks[0].k=etat.key||0;
+    if(new Set(K0.all).size>1){if(!etat.vues)etat.doute1=true;const o=K0.all.filter(x=>typeof x==='number'),c=o.includes(etat.key)?etat.key:o.includes(0)&&o.length>1&&o.some(x=>x)?0:o[0]||0;ks[0].k=etat.vues?c:etat.k1??c;stf.forEach(f=>f.used=null)}etat.vues=true;(etat.cles??=[]).push(ks[0].k);
     const drop=new Set();stf.forEach(f=>f.ac.forEach(g=>{if(g.x<n0&&K0.v&&f.used?.includes(g))drop.add(g)}));
-    for(const b of bars){const nx=Math.min(...notes.filter(n=>n.x>b).map(n=>n.x));if(!isFinite(nx)){const q=keyAt(b,1e9);if(q.v)etat.next=q.v;continue}stf.forEach(f=>f.used=null);const q=keyAt(b,nx);if(b>n0&&q.v&&(q.v==='nat'||Math.abs(q.v)>0)){const one=Math.abs(q.v)===1&&P.length<2;if(!one){ks.push({x:b,k:q.v==='nat'?0:q.v});stf.forEach(f=>f.ac.forEach(g=>{if(g.x>b&&g.x<nx)drop.add(g)}))}}}
+    for(const b of bars){const nx=Math.min(...notes.filter(n=>n.x>b).map(n=>n.x));if(!isFinite(nx)){const q=keyAt(b,1e9);if(q.v)etat.next=q.v;continue}stf.forEach(f=>f.used=null);const q=keyAt(b,nx);if(b>n0&&q.v&&(q.v==='nat'||Math.abs(q.v)>0)){const zone=stf.map((f,i)=>f.ac.filter(g=>g.x>b&&g.x<nx).map(g=>({g,lie:notes.some(n=>n.p===i&&n.st===g.st&&n.x>g.x&&n.x-g.x<sp*4.5)}))),
+          propre=zone.every((z,i)=>z.length&&z.some(a=>!a.lie)&&(q.v==='nat'?z.length>=Math.max(1,Math.abs(ks.at(-1).k)-1):stf[i].used?.length===z.filter(a=>a.g.s!==0).length));
+        if(propre&&(q.v==='nat'?ks.at(-1).k!==0:q.v!==ks.at(-1).k)){ks.push({x:b,k:q.v==='nat'?0:q.v});stf.forEach(f=>f.ac.forEach(g=>{if(g.x>b&&g.x<nx)drop.add(g)}))}}}
     etat.k0??=ks[0].k;etat.key=ks.at(-1).k;
     const oct=ottavas(R,P,sp,lo,hi);
     // hauteur de chaque note
@@ -726,10 +729,10 @@ function ottavas(R,P,sp,lo,hi){ // « 8va » suivi de pointillés
     let p=0,b=1e9;P.forEach((q,i)=>{const e=Math.min(Math.abs(t.y-q.y),Math.abs(t.y-q.Y));if(e<b){b=e;p=i}});z.push({p,x:t.x-sp,X:X+sp*.3,o:(t.y<P[p].y+sp?12:-12)*(/^15/.test(s)?2:1)})}
   return n=>z.filter(q=>q.p===n.p&&n.x>=q.x&&n.x<=q.X).reduce((a,q)=>a+q.o,0);
 }
-async function lirePdf(doc){
-  const etat={clef:[],key:0,u:1,dec:0,last:null},pas=[],sys=[];
+async function lirePdf(doc,k1){
+  const etat={k1,clef:[],key:0,u:1,dec:0,last:null},pas=[],sys=[];
   for(let p=1;p<=doc.numPages;p++){const pg=await doc.getPage(p),vp=pg.getViewport({scale:1}),r=lirePage(await relever(pg),etat);r.pas.forEach(s=>pas.push({p,v:s.v,m:s.m,u:s.u,t:s.top/vp.height,b:s.bot/vp.height,r:s.sp/vp.width,n:s.n.map(n=>({k:n.k,t:n.t,h:n.h,x:n.x/vp.width,y:n.y/vp.height}))}));sys.push(...r.sys)}
-  // tonalité de départ, en nombre de dièses ou de bémols
+  if(k1===undefined&&etat.doute1!==undefined&&etat.cles[1]!==undefined&&etat.cles[1]!==etat.cles[0])return lirePdf(doc,etat.cles[1]); // première ligne ambiguë : la suivante donne l'armure
   pas.forEach(s=>{if(!s.v&&etat.av)s.m+=etat.av}); // une levée devient la mesure 0
   return{pas,sys,cle:etat.k0??0};
 }
@@ -1038,9 +1041,10 @@ function nameOf(x){
   const p=x.spec;return TN[p.type]+(p.type==='gamme'?', '+(p.oct===2?'deux octaves':'une octave'):'')+', '+low(key(p.pc,p.mode).title);
 }
 const subOf=x=>x.kind==='piece'?`${x.sous[0].toUpperCase()+x.sous.slice(1)} · ${HN[x.h==='LR'?'RL':x.h]}${x.mem?' · de mémoire':' · pas à pas'}`:x.kind==='ear'?'Écoute, puis rejoue':x.alts?`Mélodie à droite, accords à trouver à gauche · noire à ${x.bpm}`:x.kind==='imp'?'Une minute, tempo libre':x.kind==='theo'?'Huit questions, tu réponds en jouant':x.kind==='lecon'?'Lis, puis joue la tonique':(x.kind==='deg'?'Main au choix · un accord tous les 4 temps':HN[x.spec.type==='cad'?'RL':x.spec.hands].replace(/^m/,'M'))+' · noire à '+x.bpm+(x.mem?' · de mémoire':'');
+const LECTEUR=2,redecoupe=(p,L)=>{const c=decouper(L);if(p.cut&&JSON.stringify(c.map(z=>[z.a,z.b]))!==JSON.stringify(p.cut.map(z=>[z.a,z.b])))p.ps={};p.cle=L.cle;p.cut=c;p.lv=LECTEUR};
 let prepa=false;
 async function preparerPiece(){ // pièces ajoutées avant cette version : découpage au premier passage
-  const p=pieceCours();if(prepa||!p||p.cut)return;prepa=true;try{const d=await store('readonly',s=>s.get(p.id));if(d){const L=await lirePdf(await loadPdf(d));if(L.pas.length){p.cle=L.cle;p.cut=decouper(L);if(D()&&!D().pos&&!J)S.day=null;save();if(view==='prog'&&!J)programme()}else p.lu=0}else p.lu=0}catch(e){console.warn(e)}prepa=false}
+  const p=pieceCours();if(prepa||!p||p.cut&&p.lv===LECTEUR)return;prepa=true;try{const d=await store('readonly',s=>s.get(p.id));if(d){const L=await lirePdf(await loadPdf(d));if(L.pas.length){redecoupe(p,L);p.lu=L.pas.length;if(D()&&!D().pos&&!J)S.day=null;save();if(view==='prog'&&!J)programme()}else p.lu=0}else p.lu=0}catch(e){console.warn(e)}prepa=false}
 function programme(){
   preparerPiece();  if(!D()||D().d!==today()||(D().v!==7&&!D().pos))buildDay();
   {const d=D(),q=pieceCours();if(q?.cut&&!d.bonus&&d.pos<d.x.length&&!d.x.some(x=>x.kind==='piece')&&!d.sp){if(!d.pos)buildDay();else{d.x.splice(d.pos+1,0,...joursPiece(q));save()}D().sp=1}} /* pièce ajoutée en cours de journée */const d=D(),end=d.pos>=d.x.length;
