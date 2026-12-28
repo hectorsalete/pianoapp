@@ -85,7 +85,7 @@ main{padding-block:24px 60px}
 #j-roll.step{transition:transform .18s}
 </style>
 <div id="play" hidden>
-<div class="top"><div><h2 id="j-title"></h2><span id="j-sub"></span></div><div class="row"><button id="j-train">S'entraîner</button><button id="j-redo">Recommencer</button><button id="j-pause">Pause</button><button id="j-quit">Quitter</button></div></div>
+<div class="top"><div><h2 id="j-title"></h2><span id="j-sub"></span></div><div class="row"><button id="j-rappel" hidden>Rappel</button><button id="j-train">S'entraîner</button><button id="j-redo">Recommencer</button><button id="j-pause">Pause</button><button id="j-quit">Quitter</button></div></div>
 <div id="j-stage"><div id="j-roll"></div><div id="j-head"></div><div id="j-count" aria-hidden="true"></div><div id="j-over" aria-live="polite"></div></div>
 <div id="j-foot"><span class="beat"><b></b><b></b><b></b><b></b></span><span id="j-stat"></span></div>
 <div class="kb" id="j-kb"></div>
@@ -147,7 +147,7 @@ main{padding-block:24px 60px}
 #p-list{display:grid;gap:0;border-top:1px solid var(--line)}
 #p-list>div,#p-pass>div{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line)}
 .encours{background:#e2f4f0;border-color:var(--ok)}.file{display:inline-flex;align-items:center;min-height:44px;padding:6px 14px;border-radius:8px;background:var(--felt);color:#fff;font-weight:600;cursor:pointer}
-.btnf{display:inline-flex;align-items:center;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:6px 14px;cursor:pointer}.aide{padding-left:1.3em;display:grid;gap:6px;max-width:62ch}#y-repo,#y-cle{flex:1 1 260px;min-width:0}#y-cle{min-height:44px;border:1px solid var(--line);border-radius:8px;padding:6px 14px}summary{min-height:44px;display:flex;align-items:center;cursor:pointer}#l-bpm b{min-width:2.4em;text-align:center}.file input{position:absolute;opacity:0;width:1px;height:1px}
+@media(max-height:760px){.goals.txt h2{margin-bottom:6px}.goals.txt p{font-size:17px;margin:6px 0}}.goals.txt p{max-width:62ch}#g-not{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:8px 28px;align-items:start}#g-not h3{margin:8px 0 2px}#g-not details{border-bottom:1px solid var(--line)}#g-not p{margin:0 0 10px;max-width:60ch}#g-not summary{gap:8px}.btnf{display:inline-flex;align-items:center;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:6px 14px;cursor:pointer}.aide{padding-left:1.3em;display:grid;gap:6px;max-width:62ch}#y-repo,#y-cle{flex:1 1 260px;min-width:0}#y-cle{min-height:44px;border:1px solid var(--line);border-radius:8px;padding:6px 14px}summary{min-height:44px;display:flex;align-items:center;cursor:pointer}#l-bpm b{min-width:2.4em;text-align:center}.file input{position:absolute;opacity:0;width:1px;height:1px}
 #p-page{position:relative;border:1px solid var(--line)}#p-page canvas,#p-crop canvas{display:block;width:100%}
 #p-page.sel{touch-action:none;cursor:crosshair}#p-box{position:absolute;border:3px solid var(--now);background:#1557c022;pointer-events:none}
 #p-crop{border:1px solid var(--line);position:relative}#p-crop.hide canvas{visibility:hidden}
@@ -209,6 +209,7 @@ textarea{width:100%;min-height:90px;font:14px monospace;border:1px solid var(--l
 <div><h2>Les 24 tonalités</h2><p class="muted">Chaque barre avance quand une révision est réussie. Touche une tonalité pour la travailler librement.</p></div>
 <div class="keys" id="g-keys"></div>
 <h2>Ateliers</h2><div class="keys" id="g-at"></div>
+<h2>Notions</h2><p class="muted">Chacune est expliquée la première fois qu’un exercice s’en sert. Tu peux les relire ici.</p><div id="g-not"></div>
 <h2>Sauvegarde automatique</h2>
 <div id="y-off"><p class="muted">Ta progression et tes partitions peuvent être copiées toutes seules dans un dépôt GitHub privé.</p>
 <ol class="aide"><li>Sur GitHub, crée un dépôt <b>privé</b> nommé <b>pianoapp-sauvegarde</b>.</li><li>Dans Settings, Developer settings, Personal access tokens, Fine-grained tokens, crée une clé limitée à ce seul dépôt, avec le droit <b>Contents : Read and write</b>.</li><li>Colle la clé ici. Elle reste dans ce navigateur.</li></ol>
@@ -1201,12 +1202,101 @@ if(!S.sk){ // première ouverture : Do majeur et la mineur sont connus ; les sé
   PATH.forEach((_,u)=>{const l=p>=u*21+21?2:p>=u*21+10?1:0;if(l)[...'gah'].forEach((f,i)=>{S.sk[u+f]={l:Math.max(l,S.sk[u+f]?.l||0),due:today(i%3)}});if(l===2)S.sk[u+'m']={l:1,due:today(1)}});
 }
 S.th??={};
-const secs=x=>x.kind==='lecon'?25:x.kind==='theo'?70:x.kind==='ear'?120:x.kind==='imp'?125:x.rep?x.dq*1.2+15:x.kind==='piece'&&x.tp?(x.q*60/x.tp+8)*1.4:x.kind==='piece'?12+x.n*(x.h==='RL'||x.h==='LR'?1.7:1.1):(9+60/x.bpm*(4+(x.kind==='deg'?32:x.spec.type==='mel'?Math.max(...['R','L'].map(h=>(x.spec.v[h]||[]).reduce((a,e)=>a+e[0],0))):x.spec.type==='cad'||x.spec.type==='arp'||(x.spec.type==='gamme'&&x.spec.oct===1)?8:16)))*1.7;
+const secs=x=>x.kind==='lecon'?25:x.kind==='corps'?30:x.ech?secs({...x,ech:0})*.72:x.kind==='theo'?70:x.kind==='ear'?120:x.kind==='imp'?125:x.rep?x.dq*1.2+15:x.kind==='piece'&&x.tp?(x.q*60/x.tp+8)*1.4:x.kind==='piece'?12+x.n*(x.h==='RL'||x.h==='LR'?1.7:1.1):(9+60/x.bpm*(4+(x.kind==='deg'?32:x.spec.type==='mel'?Math.max(...['R','L'].map(h=>(x.spec.v[h]||[]).reduce((a,e)=>a+e[0],0))):x.spec.type==='cad'||x.spec.type==='arp'||(x.spec.type==='gamme'&&x.spec.oct===1)?8:16)))*1.7;
 const total=l=>l.reduce((a,x)=>a+secs(x),0)/60;
 const lvl=(id)=>{const u=parseInt(id),f=id.at(-1),L=levels(u,f),l=Math.min(S.sk[id]?.l||0,L.length-1),n=Math.min(8,S.sk[id]?.n||0);return L[l].map(x=>({...x,bpm:x.bpm+4*n}))};
 function atelier(a,n){ // le niveau en cours, précédé une fois sur deux d'un ancien niveau dans une autre tonalité
   const s=S.at[a]??={l:0},tons=PATH.filter((_,u)=>S.sk[u+'g']),l=Math.min(s.l,ECH[a]-1),g=n*97+a.charCodeAt(0)*13+(s.v||0)*7;
   const out=exoAt(a,l,g,tons).map((x,i,t)=>({...x,last:i===t.length-1}));if(l>0&&(s.v||0)%2&&a!=='o'&&a!=='v')out.unshift(...exoAt(a,(n*5+(s.v||0))%l,g+1,tons).slice(-1).map(x=>({...x,tag:ATL[a]+' · révision',last:false,bonus:1})));return out}
+/* ---------- notions : chacune est expliquée la première fois qu'un exercice s'en sert ---------- */
+const NT=(d,o=0)=>k=>({d:[].concat(d),o}); // notes à jouer pour continuer : degrés de la gamme
+const L7=k=>[0,1,2,3,4,5,6].map(i=>ROM[i]+' '+k.name(i)).join(', '), nk=(k,...d)=>d.map(k.name).join(' '), cn=(k,d,n)=>chord(k,d,n).name;
+const NOTIONS={
+ degres:{g:'Gammes',t:'Les degrés',p:k=>[`On numérote les notes d’une gamme de I à VII. En ${low(k.title)} : ${L7(k)}.`,'Un accord porte le numéro de la note sur laquelle il est construit : l’accord V part de la 5e note.','L’intérêt : I IV V reste le même enchaînement dans toutes les tonalités, seules les notes changent.'],j:NT(4)},
+ f0:{g:'Gammes',t:'La tonique (I)',p:k=>[`C’est la 1re note de la gamme, celle qui lui donne son nom. En ${low(k.title)} : ${k.name(0)}.`,'C’est le point de repos : la musique s’en éloigne, puis y revient. Une phrase qui finit dessus semble terminée.'],j:NT(0)},
+ f1:{g:'Gammes',t:'La sus-tonique (II)',p:k=>[`C’est la 2e note, juste au-dessus de la tonique : « sus » veut dire « au-dessus ». En ${low(k.title)} : ${k.name(1)}.`,`Son accord, ${cn(k,1)}, conduit volontiers vers la dominante : c’est le début du célèbre II V I.`],j:NT(1)},
+ f2:{g:'Gammes',t:'La médiante (III)',p:k=>[`C’est la 3e note, à mi-chemin entre la tonique et la dominante, d’où son nom. En ${low(k.title)} : ${k.name(2)}.`,'C’est elle qui décide du caractère : à quatre demi-tons de la tonique, le son est majeur ; à trois, il est mineur.'],j:NT(2)},
+ f3:{g:'Gammes',t:'La sous-dominante (IV)',p:k=>[`C’est la 4e note, juste sous la dominante. En ${low(k.title)} : ${k.name(3)}.`,`Son accord, ${cn(k,3)}, fait partir de la tonique sans créer une forte tension. Il ouvre, il prépare la suite.`,'Tu l’entends dans le « Amen » chanté à la fin des cantiques : IV, puis I.'],j:NT(3)},
+ f4:{g:'Gammes',t:'La dominante (V)',p:k=>[`C’est la 5e note. En ${low(k.title)} : ${k.name(4)}.`,`Après la tonique, c’est le degré le plus important. Son accord, ${cn(k,4)}, crée une tension qui demande à revenir sur I.`,'Joue V puis I : c’est la fin de la plupart des morceaux classiques.'],j:NT(4)},
+ f5:{g:'Gammes',t:'La sus-dominante (VI)',p:k=>[`C’est la 6e note, juste au-dessus de la dominante. En ${low(k.title)} : ${k.name(5)}.`,k.mode==='majeur'?`C’est aussi la première note du relatif mineur, ${k.name(5)} mineur.`:'En mineur, elle est à un demi-ton au-dessus de la dominante, ce qui lui donne un ton plaintif.','Son accord remplace parfois I à la fin d’une phrase : l’oreille attendait le repos, elle est surprise.'],j:NT(5)},
+ f6:{g:'Gammes',t:'La sensible (VII)',p:k=>[`C’est la 7e note, à un demi-ton sous la tonique. En ${low(k.title)} : ${k.name(6)}.`,`Elle est « sensible » à l’attraction de la tonique : joue ${k.name(6)}, tu auras envie d’entendre ${k.name(0)}.`],j:NT(6)},
+ armure:{g:'Gammes',t:'L’armure',p:k=>['Ce sont les dièses ou les bémols écrits au début de chaque portée, après la clé.','Ils valent pour tout le morceau et à toutes les octaves, ce qui évite de les réécrire devant chaque note.','Une armure correspond à deux tonalités seulement : une majeure et une mineure.'],j:NT(0)},
+ relatif:{g:'Gammes',t:'Les gammes relatives',p:k=>{const M=k.mode==='mineur'?key((k.pc+3)%12,'majeur'):k;return['Une gamme majeure et une gamme mineure sont relatives quand elles ont la même armure.',`Exemple : ${M.name(0)} majeur et ${M.name(5)} mineur.`,'Pour trouver le relatif mineur, descends de trois demi-tons depuis la tonique majeure. Pour le relatif majeur, monte de trois demi-tons.']},j:k=>({d:[k.mode==='mineur'?2:5]})},
+ mineurh:{g:'Gammes',t:'Le mineur harmonique',p:k=>{const m=k.mode==='mineur'?k:key(9,'mineur');return[`Dans la gamme mineure, on hausse souvent la 7e note d’un demi-ton : ${m.name(6)} en ${m.name(0)} mineur.`,'Elle devient la sensible : placée juste sous la tonique, elle donne envie d’y revenir.',`Cela creuse un grand écart entre ${m.name(5)} et ${m.name(6)}, d’où cette couleur orientale. Cette altération n’est pas dans l’armure.`]},j:k=>({d:k.mode==='mineur'?[6]:[0]})},
+ mode:{g:'Gammes',t:'Les modes',p:k=>['Prends les touches blanches et choisis une autre note que Do comme point de repos : tu changes de mode, donc de couleur.','De Ré à Ré, c’est le mode dorien ; de Sol à Sol, le mixolydien ; de Mi à Mi, le phrygien ; de Fa à Fa, le lydien ; de La à La, l’éolien.','Chaque mode a une note caractéristique, celle qui le distingue du majeur ou du mineur habituel. Fais-la entendre souvent.'],j:NT(0)},
+ chroma:{g:'Gammes',t:'La gamme chromatique',p:()=>['Elle passe par les douze touches, blanches et noires, de demi-ton en demi-ton. Elle n’a donc pas de tonalité.','Le doigté est toujours le même : le 3 sur les noires, le 1 sur les blanches, et le 2 quand deux blanches se suivent.'],j:NT(0)},
+ inter:{g:'Intervalles et accords',t:'Les intervalles',p:()=>['Un intervalle est la distance entre deux notes. Son nom compte les notes, départ et arrivée compris : de Do à Mi, Do Ré Mi, c’est une tierce.','Seconde 2, tierce 3, quarte 4, quinte 5, sixte 6, septième 7, octave 8.','L’unité la plus petite est le demi-ton : une touche et sa voisine immédiate, noires comprises.'],j:k=>({d:[2]})},
+ qualites:{g:'Intervalles et accords',t:'Majeur, mineur, juste…',p:()=>['Deux tierces n’ont pas toujours la même taille : Do Mi fait quatre demi-tons, elle est majeure ; Ré Fa en fait trois, elle est mineure.','Secondes, tierces, sixtes et septièmes sont majeures ou mineures. Quartes (5 demi-tons), quintes (7) et octaves (12) sont dites justes.','Un demi-ton de plus que le juste ou le majeur : augmenté. Un demi-ton de moins que le juste ou le mineur : diminué.'],j:NT(2)},
+ accord:{g:'Intervalles et accords',t:'L’accord de trois notes',p:k=>[`On empile deux tierces sur une note de départ, la fondamentale. En ${low(k.title)}, sur ${k.name(0)} : ${nk(k,0,2,4)}.`,'Les trois notes s’appellent la fondamentale, la tierce et la quinte.','La tierce fait la couleur : majeure à quatre demi-tons, mineure à trois.'],j:NT([0,2,4])},
+ renv:{g:'Intervalles et accords',t:'Les renversements',p:k=>['Ce sont les mêmes notes, mais avec une autre à la basse.',`Pour ${cn(k,0)} : état fondamental ${nk(k,0,2,4)}, premier renversement ${nk(k,2,4,0)}, deuxième renversement ${nk(k,4,0,2)}.`,'Ils permettent de passer d’un accord à l’autre en bougeant très peu la main.'],j:NT([2,4,7])},
+ arpege:{g:'Intervalles et accords',t:'L’arpège',p:k=>[`Ce sont les notes d’un accord jouées l’une après l’autre, comme sur une harpe : ${nk(k,0,2,4,0)}.`,'La difficulté est le passage du pouce : prépare-le tôt, sans lever le coude.'],j:NT(0)},
+ acgamme:{g:'Intervalles et accords',t:'Les accords de la gamme',p:k=>[`En construisant un accord sur chaque degré, avec les seules notes de la gamme, on obtient sept accords. En ${low(k.title)} : ${[0,1,2,3,4,5,6].map(d=>ROM[d]+' '+cn(k,d)).join(', ')}.`,k.mode==='majeur'?'En majeur, I, IV et V sont toujours majeurs ; II, III et VI toujours mineurs ; VII est diminué.':'« m » veut dire mineur, « dim » diminué, « aug » augmenté.','Ils vont bien ensemble puisqu’ils partagent les mêmes notes.'],j:NT([3,5,7])},
+ dimaug:{g:'Intervalles et accords',t:'Accords diminués et augmentés',p:()=>['L’accord diminué empile deux tierces mineures, comme Si Ré Fa : il sonne serré, inquiet, et demande à avancer.','L’accord augmenté empile deux tierces majeures, comme Do Mi Sol♯ : il sonne flottant, sans point d’appui.'],j:NT(0)},
+ sept:{g:'Intervalles et accords',t:'L’accord de septième',p:k=>[`On ajoute une tierce de plus au sommet, donc une quatrième note. Sur la dominante : ${nk(k,4,6,8,10)}, noté ${cn(k,4,4)}.`,'Cette note supplémentaire frotte un peu. Sur le V, elle renforce l’envie de revenir à I ; ailleurs, elle donne la couleur du jazz.'],j:NT([4,6,8,10])},
+ cadence:{g:'Harmonie',t:'La cadence',p:k=>['C’est la ponctuation de la musique : l’enchaînement d’accords qui termine une phrase.',`V puis I (${cn(k,4)} puis ${cn(k,0)}) sonne comme un point final. S’arrêter sur V ressemble à une virgule : on attend la suite.`,`Ici, I IV V I : on part, on s’éloigne, on crée la tension, on rentre.`],j:NT([4,6,8])},
+ deuxcinq:{g:'Harmonie',t:'II V I',p:k=>[`C’est l’enchaînement roi du jazz, très présent aussi en classique : ${cn(k,1)}, ${cn(k,4)}, ${cn(k,0)}.`,'II prépare, V tend, I repose. La basse descend chaque fois d’une quinte, ou monte d’une quarte, ce qui sonne très naturel.'],j:NT([1,3,5])},
+ anatole:{g:'Harmonie',t:'L’anatole',p:k=>[`C’est la boucle I VI II V : ${[0,5,1,4].map(d=>cn(k,d)).join(', ')}.`,'Le dernier accord ramène au premier, on peut donc tourner sans fin. Beaucoup de chansons et de standards de jazz en viennent.'],j:NT(0)},
+ blues:{g:'Harmonie',t:'Le blues en douze mesures',p:k=>['Une grille de douze mesures, avec seulement trois accords : I, IV et V, tous en accords de septième.','Quatre mesures sur I, avec souvent un passage par IV dès la deuxième, deux sur IV, deux sur I, puis V, IV, I, V pour relancer.'],j:NT(0)},
+ harmoniser:{g:'Harmonie',t:'Harmoniser une mélodie',p:k=>['C’est choisir l’accord qui accompagne chaque passage de la mélodie.','La règle de départ : l’accord doit contenir les notes importantes de la mesure, surtout celles qui tombent sur les temps forts.',`Exemple : sous ${k.name(4)}, I et V conviennent tous les deux. Choisis celui qui mène le mieux à la suite.`],j:NT(4)},
+ pointee:{g:'Rythme',t:'La note pointée',p:()=>['Un point après une note l’allonge de la moitié de sa valeur : la noire pointée dure un temps et demi.','Compte « un et deux et » : la noire pointée tombe sur « un », la croche sur le « et » de « deux ».'],j:NT(0)},
+ syncope:{g:'Rythme',t:'La syncope',p:()=>['Une note commence sur une partie faible du temps et se prolonge sur la partie forte suivante. L’accent se déplace, la musique semble pousser en avant.','Compte « un et deux et » : la note longue part sur le « et » et recouvre le « deux ».'],j:NT(0)},
+ contre:{g:'Rythme',t:'Le contretemps',p:()=>['On joue entre les temps, avec un silence sur le temps lui-même.','Compte « un et deux et » à voix haute et ne joue que sur les « et ». Le pied marque les temps.'],j:NT(0)},
+ triolet:{g:'Rythme',t:'Le triolet',p:()=>['Trois notes égales dans la place habituelle de deux. Il est signalé par un petit 3.','Dis « tri-o-let » sur chaque temps, bien régulièrement.'],j:NT(0)},
+ doubles:{g:'Rythme',t:'Les doubles croches',p:()=>['Quatre notes égales par temps, reliées par deux barres.','Compte « un-é-et-a, deux-é-et-a ». La première des quatre tombe exactement sur le temps.'],j:NT(0)},
+ clave:{g:'Rythme',t:'Trois-trois-deux',p:()=>['Huit croches ne sont pas groupées par quatre, mais par trois, trois et deux. Les accents tombent alors de façon inégale.','On l’entend dans le tango, la musique cubaine et une grande partie de la pop.'],j:NT(0)},
+ charleston:{g:'Rythme',t:'Le charleston',p:()=>['Une noire pointée, puis une croche qui arrive juste avant le troisième temps. Le reste est du silence.','C’est la façon la plus courante de poser les accords en jazz.'],j:NT(0)},
+ habanera:{g:'Rythme',t:'La habanera',p:()=>['Une basse venue de Cuba : croche pointée, double croche, croche, croche. C’est celle de l’air le plus célèbre de Carmen.','La double croche est légère, elle tombe vers la croche suivante.'],j:NT(0)},
+ troisdeux:{g:'Rythme',t:'Trois contre deux',p:()=>['Une main joue trois notes pendant que l’autre en joue deux. C’est fréquent chez Chopin et Debussy.','Seule la première note est commune. La deuxième de la main à deux tombe exactement entre la deuxième et la troisième de l’autre.'],j:NT(0)},
+ legato:{g:'Jeu',t:'Legato et staccato',p:()=>['Legato veut dire lié : une touche ne remonte que lorsque la suivante descend. Il est noté par un arc au-dessus des notes.','Staccato veut dire détaché : la note est courte et légère. Il est noté par un point au-dessus ou au-dessous de la note.'],j:NT(0)},
+ nuances:{g:'Jeu',t:'Les nuances',p:()=>['Ce sont les degrés de force : p (piano) pour doux, f (forte) pour fort, m (mezzo) pour « moyennement ».','Crescendo : de plus en plus fort. Decrescendo ou diminuendo : de plus en plus doux.','Sur un piano, la force vient de la vitesse à laquelle la touche descend, pas de la pression.'],j:NT(0)},
+ pedale:{g:'Jeu',t:'La pédale de droite',p:()=>['Elle laisse les cordes vibrer : les notes continuent après que tu as relâché les touches.','Pour enchaîner deux accords sans les mélanger, relève-la juste après avoir joué le nouveau, puis rappuie aussitôt. On l’appelle la pédale syncopée.'],j:NT(0)},
+ contraire:{g:'Jeu',t:'Le mouvement contraire',p:()=>['Les deux mains partent dans des directions opposées, au lieu de monter et descendre ensemble.','C’est souvent plus facile qu’il n’y paraît : les deux mains utilisent presque toujours les mêmes doigts en même temps.'],j:NT(0)},
+ alberti:{g:'Jeu',t:'La basse d’Alberti',p:k=>[`La main gauche joue l’accord en notes séparées, dans l’ordre bas, haut, milieu, haut : ${nk(k,0,4,2,4)}.`,'Elle anime l’harmonie sans couvrir la mélodie. Mozart et Clementi l’emploient constamment. Garde-la douce.'],j:NT(0)},
+ motif:{g:'Jeu',t:'Le motif',p:()=>['C’est une très courte idée musicale, de quelques notes, qu’on reconnaît quand elle revient.','Répète-la telle quelle, puis change son rythme ou sa hauteur : c’est ainsi qu’une improvisation raconte quelque chose.'],j:NT(0)}};
+S.vu??={};
+const RYN=['pointee',null,'syncope','contre','triolet','doubles','clave','charleston','pointee','habanera','syncope','troisdeux'];
+function notionsDe(x){ // dans l'ordre où elles servent
+  const o=[],p=x.spec,min=(x.mode||p?.mode)==='mineur';
+  if(x.kind==='lecon')o.push('f0',...{g:min?['mineurh','relatif']:['armure','relatif'],a:['accord','renv'],h:['degres','f3','f4','cadence'],m:['mode']}[x.f]||[]);
+  else if(x.kind==='deg')o.push('degres','acgamme');
+  else if(x.kind==='ear'){const q=OREILLE[x.l];if(q.iv)o.push('inter');if(q.ac){o.push('accord');if(q.ac.some(a=>a.length>2))o.push('sept');else if(q.ac.length>2)o.push('dimaug')}}
+  else if(x.kind==='imp'){if(x.g.includes('motif'))o.push('motif');if(x.g.includes('car'))o.push('mode');if(x.g.includes('accords'))o.push('degres');if(x.g.includes('nuances'))o.push('nuances')}
+  else if(x.at==='r')o.push(RYN[x.al]);
+  else if(x.at==='t')o.push([null,'nuances','legato','legato','nuances','nuances','nuances','nuances','legato'][x.al]);
+  else if(x.at==='j')o.push('degres',PROG[x.al][4]===7?'sept':'acgamme',/II V I/.test(PROG[x.al][0])?'deuxcinq':x.al===7?'anatole':x.al===9?'blues':null);
+  else if(x.at==='c')o.push('degres','harmoniser');
+  else if(x.at==='s')o.push('pedale');
+  else if(x.at==='e'&&x.al%6===2||x.nt==='contraire')o.push('contraire');
+  else if(x.at==='e'&&x.al%6===3||x.nt==='chroma')o.push('chroma');
+  else if(x.at==='p'&&x.al%6<2)o.push(x.al%6?'arpege':'alberti');
+  else if(x.kind==='score'&&!x.ech)o.push(...{gamme:min?['mineurh']:MODES[p.mode]&&!['majeur','mineur'].includes(p.mode)?['mode']:[],renv:['accord','renv'],arp:['arpege'],cad:['degres','cadence'],harmo:['degres','acgamme'],harmo7:['degres','sept']}[p.type]||[]);
+  return[...new Set(o.filter(Boolean))]}
+const cleDe=x=>{const pc=x.spec?.pc??x.pc??0,m=x.spec?.mode||x.mode||'majeur';return key(...(m==='majeur'||m==='mineur'?[pc,m]:[0,'majeur']))};
+function montrer(ids,k,suite){ // pages d'explication, l'une après l'autre ; on joue l'exemple pour continuer
+  const i=ids[0];if(!i)return suite();const N=NOTIONS[i],j=N.j(k),ns=j.d.map(d=>{let n=k.note(d);while(n.m>83)n={...n,m:n.m-12};return n}),pcs=[...new Set(ns.map(n=>n.m%12))];
+  $('j-head').hidden=true;$('j-train').hidden=$('j-redo').hidden=$('j-rappel').hidden=true;$('j-roll').style.transform='';$('j-stat').textContent='';$('j-title').textContent=N.t;$('j-sub').textContent=S.vu[i]?'Rappel':'Nouvelle notion';
+  page2(N.t,N.p(k),'txt');keyboard($('j-kb'),48,83);hint($('j-kb'),ns);over(`Quand c’est lu, joue ${pcs.length>1?'l’accord':''} ${j.d.map(k.name).join(' ')} pour continuer.`.replace('  ',' '));
+  onNote=()=>{const h=new Set([...held].map(m=>m%12));if(!pcs.every(p=>h.has(p)))return;onNote=null;S.vu[i]=S.vu[i]||today();save();over('');J.to=setTimeout(()=>montrer(ids.slice(1),k,suite),350)}}
+$('j-rappel').onclick=()=>{if(!J||J.paused)return;if(J.rappel)return J.rappel();const x=J.x,l=notionsDe(x);if(!l.length)return;halt();montrer(l,cleDe(x),()=>prepare(3))};
+const listeNotions=()=>{const k=key(0,'majeur'),G={};Object.entries(NOTIONS).forEach(([i,n])=>(G[n.g]??=[]).push(`<details><summary>${esc(n.t)}${S.vu[i]?'':' <span class="muted">à venir</span>'}</summary>${n.p(k).map(p=>`<p>${esc(p)}</p>`).join('')}</details>`));$('g-not').innerHTML=Object.entries(G).map(([g,l])=>`<div><h3>${g}</h3>${l.join('')}</div>`).join('')};
+
+/* ---------- échauffement : lent et doux d'abord, de plus en plus ouvert ---------- */
+const HANON=[[[0,2,3,4,5,4,3,2],[1,2,3,4,5,4,3,2]],[[0,2,5,4,3,4,3,2],[1,2,5,4,3,4,3,2]],[[0,2,5,4,3,2,3,4],[1,2,5,4,3,2,3,4]],[[0,1,0,2,5,4,3,2],[1,2,1,2,5,4,3,2]],[[0,5,4,5,3,4,2,3],[1,5,4,5,3,4,2,3]],[[0,5,4,5,3,5,2,5],[1,5,4,5,3,5,2,5]],[[0,2,1,3,2,4,3,2],[1,3,2,4,3,5,4,3]],[[0,2,4,5,3,4,2,3],[1,2,4,5,3,4,2,3]]];
+function echauffement(n){
+  const tons=PATH.filter((_,u)=>S.sk[u+'g']),F=facile(tons).length?facile(tons):C5,t=F[n%F.length],v=1+Math.min(.4,.02*Math.floor((S.ech||0)/3)),inv=f=>f.map(z=>6-z),b=q=>Math.round(q*v);
+  const E=(pc,mode,bpm,R,L,titre,cons,o={})=>({...mel(pc,mode,'RL',b(bpm),{R,L},{sR:o.sR,sL:o.sL,x:{titre:'Échauffement : '+titre,cons,ech:1,tag:'Échauffement',...o.x}})});
+  const cinq=[0,1,2,3,4,3,2,1],c2=[0,2,1,3,2,4,3,1],P=n%2?cinq:c2,s1=[...P,...P,...cinq],d1=s1.map(d=>d+1);
+  const rot=n%2?[4,0,3,0,2,0,1,0]:[0,4,1,4,2,4,3,4],s2=xx(3,rot),d2=s2.map(d=>d+1),[h,hf]=HANON[n%8],pos=[0,1,2,3,4,3,2,1];
+  const out=[E(...t,60,[...notes(s1,.5,d1),fin(0,1)],[...notes(s1,.5,inv(d1)),fin(0,5)],'cinq doigts, lié','Joue doucement, épaules basses, sans appuyer au fond des touches'),
+   E(...t,66,[...notes(s2,.5,d2),fin(0,1)],[...notes(s2,.5,inv(d2)),fin(0,5)],'rotation du poignet','L’avant-bras bascule d’un côté à l’autre, les doigts restent souples'),
+   E(0,'majeur',80,[...pos.flatMap(p=>notes(h.map(d=>d+p),.5,hf)),fin(0,1)],[...pos.flatMap(p=>notes(h.map(d=>d+p),.5,inv(hf))),fin(0,5)],`d’après Hanon, n° ${n%8+1}`,'Régulier et léger : relâche la main à chaque changement de position',{sL:-24})];
+  if(n%3===0){const s=[0,2,4,7,4,2],u=[...s,2,4,7,9,7,4,...s,0,2,4,2].slice(0,16);const A=[0,2,4,7,2,4,7,9,4,7,9,11,9,7,4,2],fr=[1,2,3,5,1,2,3,5,1,2,3,5,5,3,2,1],fl=[5,4,2,1,5,3,2,1,5,3,2,1,1,2,3,5];out.push(E(...t,63,[...notes(A,.5,fr),fin(0,1)],[...notes(A,.5,fl),fin(0,5)],'accords ouverts','Ouvre la main puis referme-la, sans la garder tendue',{sL:-24}))}
+  else{const T=TECH.e[n%3===1?2:3],k=n%3===1?t:[0,'majeur'],e=T.f(key(...k));out.push(E(...k,n%3===1?60:40,e.R,e.L,n%3===1?'gamme en mouvement contraire':'gamme chromatique lente',n%3===1?'Les bras s’ouvrent puis se referment, le corps reste au centre':'Doigts près des touches, sans vitesse',{sR:e.sR,sL:e.sL,x:{nt:n%3===1?'contraire':'chroma'}}))}
+  return[{kind:'corps',tag:'Échauffement'},...out]}
+function prepCorps(){ // une demi-minute loin du clavier
+  page2('Avant de jouer',['Fais rouler tes épaules cinq fois, puis laisse-les tomber.','Bras relâchés le long du corps, secoue doucement les mains.','Ouvre et ferme les mains, tourne les poignets dans les deux sens. Rien ne doit tirer ni faire mal.'],'txt');keyboard($('j-kb'),48,83);over('Prêt ? Joue n’importe quelle note.');
+  onNote=()=>{onNote=null;next();J.to=setTimeout(()=>prepare(),400)}}
+
 const RONDE=[['r','v'],['t','j'],['v','r'],['t','c']], TJ=[['d','p'],['e','n']]; // technique : deux familles par jour ; l'harmonie revient moins souvent
 function buildDay(bonus){
   const t=today(),n=dayNo(),known=Object.keys(S.sk);let rev=known.filter(i=>S.sk[i].due<=t).sort((a,b)=>S.sk[a].due<S.sk[b].due?-1:S.sk[a].due>S.sk[b].due?1:S.sk[a].l-S.sk[b].l);
@@ -1215,23 +1305,24 @@ function buildDay(bonus){
   const take=[];for(const i of rev)if(take.length<6&&(!take.length||total([...take,i].flatMap(lvl))<(late>8?7:5.5)))take.push(i);rev=take;
   // on mélange les fils : jamais deux révisions du même type de suite si on peut l'éviter
   const mix=[];while(rev.length){const p=mix.at(-1)?.at(-1);let i=rev.findIndex(x=>x.at(-1)!==p);mix.push(rev.splice(Math.max(0,i),1)[0])}
-  const g=mix.findIndex(i=>i.endsWith('g'));if(g>0)mix.unshift(mix.splice(g,1)[0]); // une gamme pour s'échauffer
+  const g=mix.findIndex(i=>i.endsWith('g'));if(g>0)mix.unshift(mix.splice(g,1)[0]); // une gamme en premier
   const R=mix.map(i=>lvl(i).map((x,j,a)=>({...x,tag:'Révision',last:j===a.length-1,bonus})));
   // nouveauté : une par jour, en commençant par la tonalité de la pièce en cours
   const pc=pieceCours(),cle=pc?.cle!=null?mod(7*pc.cle,12):null,ordre=PATH.map((_,u)=>u),pri=cle==null?[]:ordre.filter(u=>PATH[u].join()===cle+',majeur'||PATH[u].join()===mod(cle+9,12)+',mineur');
   const news=[];if(!bonus&&late<=9&&known.filter(i=>S.sk[i].l<2).length<6){for(const u of [...ordre.filter(u=>'gahm'.split('').some(f=>S.sk[u+f])),...pri,...ordre]){const f=[...'gahm'].find(f=>!S.sk[u+f]);if(f){news.push({...lesson(u,f),tag:'Nouveau'},...levels(u,f)[0].map((x,j,a)=>({...x,tag:'Nouveau',last:j===a.length-1})));break}}}
   const rp=bonus?[]:jourRep(),long=total(rp);const pi=joursPiece(pc,bonus),at=RONDE[(n+(bonus?2:0))%4].map(a=>atelier(a,n)),tq=TJ[(n+(bonus?1:0))%2].map(a=>atelier(a,n)),tete=n%2===0?[atelier('o',n)[0]]:n%4===1?[{kind:'theo',tag:'Théorie'}]:[]; // théorie : un jour sur quatre
   // ordre : échauffement, nouveauté, atelier, pièce au milieu quand l'attention est bonne, puis le reste et l'improvisation
-  const rest=R.slice(1),h=Math.ceil(rest.length/2),out=[...(R[0]||[]),...tq[0],...news,...at[0],...rest.slice(0,h).flat(),...pi,...tq[1],...(S.pedale&&(n+(bonus?1:0))%2?atelier('s',n):[]),...(long>4?[]:tete),...rest.slice(h).flat(),...(bonus&&pi.length||long>2?[]:at[1])];
+  const rest=R.slice(1),h=Math.ceil(rest.length/2),out=[...(bonus?[]:echauffement(n)),...(R[0]||[]),...tq[0],...news,...at[0],...rest.slice(0,h).flat(),...pi,...tq[1],...(S.pedale&&(n+(bonus?1:0))%2?atelier('s',n):[]),...(long>4?[]:tete),...rest.slice(h).flat(),...(bonus&&pi.length||long>2?[]:at[1])];
   const w=news.find(y=>y.kind==='score');if(w)out.push({...w,mem:1,tag:'Rappel',last:false,sk:null}); // rappel de la nouveauté, de mémoire
   const act=news[0]||out.find(x=>x.u!=null)||{u:0},u=act.u,m=act.f==='m'||n%3===2&&S.sk[u+'m'],[ip,im2]=m?modeOf(u):PATH[u];
   const pool=['accords','motif','nuances','phrases','registre'],i=n%5;
   out.push(...rp); // une pièce sue, juste avant l'improvisation
   out.push({kind:'imp',tag:'Improvisation',pc:ip,mode:im2,u,g:[...(m?['car']:[pool[(i+2)%5]]),pool[i],'finir']});
-  S.day={d:t,x:out,pos:0,f:{},bonus:!!bonus,v:10};save();
+  S.day={d:t,x:out,pos:0,f:{},bonus:!!bonus,v:11};save();
 }
 const D=()=>S.day;
 function done(x){ // un niveau est réussi quand son dernier exercice est validé
+  if(x.kind==='corps'){S.ech=(S.ech||0)+1;return}
   if(x.rep)return finRep(x);
   if(x.kind==='piece'){const p=S.pieces.find(q=>q.id===x.id);if(!p||!x.last||x.bonus)return;const k=(p.ps??={})[x.i]||{l:0},dur=(D().f['p'+x.i]||0)>=3;p.ps[x.i]=dur?{l:Math.max(k.l,p.ps[x.i]?0:1),due:today(1)}:{l:Math.min(k.l+1,4),due:today(GAP[Math.min(x.pl,5)])};if(!p.rep&&p.cut.every((_,i)=>p.ps[i]?.l>=4))auRepertoire(p,3);return}
   if(x.at){if(!x.last||x.bonus)return;const a=S.at[x.at]??={l:0},f=D().f['@'+x.at]||0;a.v=(a.v||0)+1;if(f<(x.vue?1:3))a.l=Math.min(a.l+1,ECH[x.at]);return}
@@ -1241,19 +1332,19 @@ function done(x){ // un niveau est réussi quand son dernier exercice est valid�
 const low=t=>t[0].toLowerCase()+t.slice(1);
 function nameOf(x){
   if(x.titre)return x.titre+(x.spec&&!x.vue?', '+low(key(x.spec.pc,x.spec.mode).title):'');if(x.kind==='ear')return'Oreille : '+low(OREILLE[x.l].n);
-  if(x.kind==='theo')return'Théorie au clavier';
+  if(x.kind==='theo')return'Théorie au clavier';if(x.kind==='corps')return'Avant de jouer';
   if(x.kind==='lecon')return'À retenir : '+(x.f==='m'?'':{g:'gamme de ',a:'accords de ',h:'harmonie de '}[x.f])+short(x.pc,x.mode);
   if(x.kind==='deg')return'Accords en '+low(key(x.pc,x.mode).title)+', d’après les degrés';
   if(x.kind==='imp')return'Improvisation en '+low(key(x.pc,x.mode).title);
   const p=x.spec;return TN[p.type]+(p.type==='gamme'?', '+(p.oct===2?'deux octaves':'une octave'):'')+', '+low(key(p.pc,p.mode).title);
 }
-const subOf=x=>x.rep?'En entier, de mémoire, sans métronome':x.kind==='piece'?`${x.sous[0].toUpperCase()+x.sous.slice(1)} · ${HN[x.h==='LR'?'RL':x.h]}${x.tp?` · au tempo, noire à ${x.tp}`:x.mem?' · de mémoire':' · pas à pas'}`:x.kind==='ear'?'Écoute, puis rejoue':x.alts?`Mélodie à droite, accords à trouver à gauche · noire à ${x.bpm}`:x.kind==='imp'?'Une minute et demie, tempo libre':x.kind==='theo'?'Cinq questions, tu réponds en jouant':x.kind==='lecon'?'Lis, puis joue la tonique':(x.kind==='deg'?'Main au choix · un accord tous les 4 temps':HN[x.spec.type==='cad'?'RL':x.spec.hands].replace(/^m/,'M'))+' · noire à '+x.bpm+(x.mem?' · de mémoire':'');
+const subOf=x=>x.kind==='corps'?'Épaules, bras et mains, une demi-minute':x.rep?'En entier, de mémoire, sans métronome':x.kind==='piece'?`${x.sous[0].toUpperCase()+x.sous.slice(1)} · ${HN[x.h==='LR'?'RL':x.h]}${x.tp?` · au tempo, noire à ${x.tp}`:x.mem?' · de mémoire':' · pas à pas'}`:x.kind==='ear'?'Écoute, puis rejoue':x.alts?`Mélodie à droite, accords à trouver à gauche · noire à ${x.bpm}`:x.kind==='imp'?'Une minute et demie, tempo libre':x.kind==='theo'?'Cinq questions, tu réponds en jouant':x.kind==='lecon'?'Lis, puis joue la tonique':(x.kind==='deg'?'Main au choix · un accord tous les 4 temps':HN[x.spec.type==='cad'?'RL':x.spec.hands].replace(/^m/,'M'))+' · noire à '+x.bpm+(x.mem?' · de mémoire':'');
 const LECTEUR=3,redecoupe=(p,L)=>{if(!p.bpmU)p.bpm=L.bpm;const c=decouper(L);if(p.cut&&JSON.stringify(c.map(z=>[z.a,z.b]))!==JSON.stringify(p.cut.map(z=>[z.a,z.b])))p.ps={};p.cle=L.cle;p.cut=c;p.lv=LECTEUR};
 let prepa=false;
 async function preparerPiece(){ // pièces ajoutées avant cette version : découpage au premier passage
   const p=pieceCours();if(prepa||!p||p.cut&&p.lv===LECTEUR)return;prepa=true;try{const d=await store('readonly',s=>s.get(p.id));if(d){const L=await lirePdf(await loadPdf(d));if(L.pas.length){redecoupe(p,L);p.lu=L.pas.length;if(D()&&!D().pos&&!J)S.day=null;save();if(view==='prog'&&!J)programme()}else p.lu=0}else p.lu=0}catch(e){console.warn(e)}prepa=false}
 function programme(){
-  preparerPiece();  if(!D()||D().d!==today()||(D().v!==10&&!D().pos))buildDay();
+  preparerPiece();  if(!D()||D().d!==today()||(D().v!==11&&!D().pos))buildDay();
   {const d=D(),q=pieceCours();if(q?.cut&&!d.bonus&&d.pos<d.x.length&&!d.x.some(x=>x.kind==='piece'&&!x.rep&&x.id===q.id)&&!d.sp){if(!d.pos)buildDay();else{d.x.splice(d.pos+1,0,...joursPiece(q));save()}D().sp=1}} /* pièce ajoutée en cours de journée */const d=D(),end=d.pos>=d.x.length;
   $('g-title').textContent=end?'Séance terminée':'Séance du jour';$('g-sub').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})+(end?' · La suite revient demain.':` · environ ${Math.max(1,Math.round(total(d.x.slice(d.pos))))} min${d.pos?' restantes':''}`);
   {const q=S.pieces.find(p=>p.id===S.cur&&p.rep),v=!!q&&!pieceCours();$('g-mot').hidden=!v;if(v)$('g-mot').textContent=`« ${q.t} » est au répertoire. Choisis ta prochaine pièce dans l’onglet Pièces.`}
@@ -1363,10 +1454,11 @@ function rythme(st,sc){
 function prepare(sec=5){ // sec : secondes de préparation ; -1 : dessine sans lancer
   halt();J.seg=null;J.nt=false;if(D().pos>=D().x.length){$('j-quit').click();return}
   const x=J.x=D().x[D().pos],play=x.kind==='score'||x.kind==='deg';if(sec>=0)J.train=false;
-  $('j-train').hidden=!play;$('j-redo').hidden=!play&&x.kind!=='imp'&&x.kind!=='ear';$('j-redo').textContent=x.kind==='ear'?'Réécouter':'Recommencer';$('j-train').textContent='S’entraîner';$('j-roll').className=x.mem&&!J.slow&&sec>=0?'mem':'';J.bpm=J.slow?Math.round(x.bpm*.75):x.bpm;
+  $('j-train').hidden=!play;$('j-redo').hidden=!play&&x.kind!=='imp'&&x.kind!=='ear';$('j-redo').textContent=x.kind==='ear'?'Réécouter':'Recommencer';$('j-train').textContent='S’entraîner';$('j-roll').className=x.mem&&!J.slow&&sec>=0?'mem':'';J.bpm=J.slow||x.ech&&J.fails?Math.round(x.bpm*.75):x.bpm;
   $('j-title').textContent=nameOf(x);$('j-sub').textContent=`${x.tag} · ${D().pos+1} sur ${D().x.length} · ${subOf({...x,bpm:J.bpm,mem:x.mem&&!J.slow})}${J.slow?' (version lente)':''}`;
   $('j-stat').textContent='';$('j-head').hidden=!play;$('j-roll').style.transform='';$('j-roll').style.margin='';
-  if(x.kind==='imp')return prepImp(x,sec);if(x.kind==='theo')return prepTheo();if(x.kind==='ear')return prepEar(x);if(x.kind==='piece')return prepPiece(x);if(x.kind==='lecon')return prepLesson(x);
+  J.rappel=null;{const nt=notionsDe(x),nv=nt.filter(i=>!S.vu[i]);$('j-rappel').hidden=!nt.length;if(sec>=0&&nv.length)return montrer(nv,cleDe(x),()=>prepare(sec))}
+  if(x.kind==='corps')return prepCorps();if(x.kind==='imp')return prepImp(x,sec);if(x.kind==='theo')return prepTheo();if(x.kind==='ear')return prepEar(x);if(x.kind==='piece')return prepPiece(x);if(x.kind==='lecon')return prepLesson(x);
   // unités : un groupe de notes attendu à un instant, par main
   const U=J.U=[];let b=0;J.pts=[];
   if(x.kind==='score'){
@@ -1414,7 +1506,7 @@ function finish(dev){
   const rec=J.rec,pev=J.pev,US=J.US||J.U;halt();if(!J.heard)return pause('Je n’ai reçu aucune note. Vérifie le clavier, puis touche Reprendre.');
   const pc=Math.floor(100*US.filter(u=>u.st==='ok').length/US.length);let ir=0;
   if(dev.length){const m=[...dev].sort((a,b)=>a-b)[dev.length>>1];if(dev.length>=8)S.lag=Math.max(-60,Math.min(150,(S.lag||0)+m*.5));ir=Math.round(dev.reduce((a,d)=>a+Math.abs(d-m),0)/dev.length);US.forEach(u=>u.dv=u.ec==null?0:Math.abs(u.ec-m))} // le retard constant (Bluetooth) ne compte pas
-  const reg=ir<=70;if(J.seg)return finSegment(pc>=90&&reg,`${pc} % de notes justes, écart moyen ${ir} ms`);J.irr=!reg;J.nt=pc<90||!reg;if(J.x.tch!=null&&pc>=90&&reg){const [k,m]=TOUCHERS[J.x.tch].f(rec,J.tot);return verdict(k,`${pc} % de notes justes, ${m}`,J.x.cons+'.')}
+  const reg=ir<=70;if(J.x.ech){const ok=pc>=75,x=J.x;if(ok||J.fails){next();return wait(3,ok?'C’est bien, on continue.':'Pas grave, ce n’est qu’un échauffement. On continue.',()=>prepare(),'ok')}J.fails=1;return wait(4,`${pc} % des notes. Encore une fois, tranquillement.`,()=>prepare(),'bad')}if(J.seg)return finSegment(pc>=90&&reg,`${pc} % de notes justes, écart moyen ${ir} ms`);J.irr=!reg;J.nt=pc<90||!reg;if(J.x.tch!=null&&pc>=90&&reg){const [k,m]=TOUCHERS[J.x.tch].f(rec,J.tot);return verdict(k,`${pc} % de notes justes, ${m}`,J.x.cons+'.')}
   if(J.x.ped&&pc>=80){const [k,m,w]=jugePedale(J.x,rec,pev,6e4/J.bpm);return verdict(k&&pc>=90&&reg,`${pc} % de notes justes, ${m}`,k?(pc<90?'Il faut 90 % de notes justes.':'Le rythme est irrégulier (70 ms au plus).'):w)}
   verdict(pc>=90&&reg,`${pc} % de réussite`+(J.x.kind==='score'?`, écart moyen ${ir} ms`:''),pc<90?'Il en faut 90 %.':'Les notes sont justes, mais le rythme est irrégulier (70 ms au plus).');
 }
@@ -1441,7 +1533,7 @@ function prepLesson(x){
 const IVN=[['seconde',{1:'mineure',2:'majeure',3:'augmentée'}],['tierce',{3:'mineure',4:'majeure'}],['quarte',{4:'diminuée',5:'juste',6:'augmentée'}],['quinte',{6:'diminuée',7:'juste',8:'augmentée'}],['sixte',{8:'mineure',9:'majeure'}],['septième',{9:'diminuée',10:'mineure',11:'majeure'}]];
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 function question(type,u){
-  const [pc,mode]=PATH[u],k=key(pc,mode),T=k.title.replace(' harmonique',''),maj=mode==='majeur',one=(q,d,why)=>({type,q,need:[(pc+k.s[mod(d,7)])%12],a:k.name(d),why,hint:[k.note(d)]});
+  const [pc,mode]=PATH[u],k=key(pc,mode),T=k.title.replace(' harmonique',''),maj=mode==='majeur',one=(q,d,why)=>({type,d,k,q,need:[(pc+k.s[mod(d,7)])%12],a:k.name(d),why,hint:[k.note(d)]});
   if(type==='degre'){const d=1+Math.floor(Math.random()*6);return one(`En ${low(T)}, joue la ${d+1}e note de la gamme (degré ${ROM[d]}, la ${FUN[d]}).`,d,`Compte à partir de ${k.name(0)}.`)}
   if(type==='relatif')return maj?one(`Quelle gamme mineure a les mêmes dièses ou bémols à la clé que ${low(T)} ? Joue sa première note.`,5,'C’est le relatif mineur : il commence une tierce mineure plus bas.'):one(`Quelle gamme majeure a les mêmes dièses ou bémols à la clé que ${low(T)} ? Joue sa première note.`,2,'C’est le relatif majeur : il commence une tierce mineure plus haut.');
   if(type==='armure'){const M=maj?k:key((pc+3)%12,'majeur'),ac=spell(M.pc,'majeur').ac,n=ac.reduce((a,x)=>a+Math.abs(x),0),sh=ac.some(x=>x>0);
@@ -1449,25 +1541,26 @@ function question(type,u){
     if(maj)return o(0,!n?'Sans dièse ni bémol, c’est Do majeur.':sh?'Monte d’un demi-ton à partir du dernier dièse.':n===1?'Un seul bémol : c’est Fa majeur, à retenir.':'L’avant-dernier bémol donne le nom de la tonalité.');
     return o(0,`Avec cette armure, le majeur serait ${M.name(0)} majeur. Le mineur est une tierce mineure plus bas.`)}
   if(type==='intervalle'){let a,d,h,n;do{a=Math.floor(Math.random()*7);d=1+Math.floor(Math.random()*6);h=k.note(a+d).m-k.note(a).m;n=IVN[d-1][1][h]}while(!n);
-    return{type,q:`Joue la note située une ${IVN[d-1][0]} ${n} au-dessus de ${k.name(a)}.`,need:[k.note(a+d).m%12],a:k.name(a+d),why:`${h} demi-ton${h>1?'s':''} au-dessus de ${k.name(a)}.`,hint:[k.note(a+d)]}}
-  if(type==='tonalite'){const M=maj?k:key((pc+3)%12,'majeur'),d=rnd([3,4]);return{type,q:`${M.name(d)} est la ${d+1}e note d’une gamme majeure (sa ${FUN[d]}). Quelle est cette gamme ? Joue sa première note.`,need:[M.pc],a:M.name(0),why:d===4?'Descends d’une quinte juste.':'Descends d’une quarte juste.',hint:[M.note(0)]}}
+    return{type,k,q:`Joue la note située une ${IVN[d-1][0]} ${n} au-dessus de ${k.name(a)}.`,need:[k.note(a+d).m%12],a:k.name(a+d),why:`${h} demi-ton${h>1?'s':''} au-dessus de ${k.name(a)}.`,hint:[k.note(a+d)]}}
+  if(type==='tonalite'){const M=maj?k:key((pc+3)%12,'majeur'),d=rnd([3,4]);return{type,d,k:M,q:`${M.name(d)} est la ${d+1}e note d’une gamme majeure (sa ${FUN[d]}). Quelle est cette gamme ? Joue sa première note.`,need:[M.pc],a:M.name(0),why:d===4?'Descends d’une quinte juste.':'Descends d’une quarte juste.',hint:[M.note(0)]}}
   const d=rnd([0,3,4,5]),c=chord(k,d),i=Math.floor(Math.random()*3),ds=[[d,d+2,d+4],[d+2,d+4,d+7],[d+4,d+7,d+9]][i];
-  return{type:'accord',q:`Joue l’accord de ${c.name}, ${['à l’état fondamental','premier renversement','deuxième renversement'][i]}.`,need:c.pcs,bass:c.pcs[i],a:ds.map(k.name).join(' '),why:`${['La fondamentale','La tierce','La quinte'][i]} est à la basse.`,hint:ds.map(x=>k.note(x))};
+  return{type:'accord',k,q:`Joue l’accord de ${c.name}, ${['à l’état fondamental','premier renversement','deuxième renversement'][i]}.`,need:c.pcs,bass:c.pcs[i],a:ds.map(k.name).join(' '),why:`${['La fondamentale','La tierce','La quinte'][i]} est à la basse.`,hint:ds.map(x=>k.note(x))};
 }
 function armure(sig){const VF=window.Vex?.Flow;if(!VF)return;const d=document.createElement('div');$('j-roll').firstElementChild.append(d);const r=new VF.Renderer(d,VF.Renderer.Backends.SVG);r.resize(360,170);const c=r.getContext();c.scale(1.5,1.5);new VF.Stave(4,0,230).addClef('treble').addKeySignature(sig).setContext(c).draw()}
+const NTQ=q=>({degre:['degres','f'+q.d],relatif:['armure','relatif'],armure:['armure'],intervalle:['inter','qualites'],tonalite:['degres','f'+q.d],accord:['accord','renv']})[q.type];
 function prepTheo(){
-  const us=[...new Set(Object.keys(S.sk).map(i=>parseInt(i)))],TY=['degre','relatif','armure','intervalle','tonalite','accord'],Q=[];
+  const us=[...new Set(Object.keys(S.sk).map(i=>parseInt(i)))],TY=['degre','relatif','armure','intervalle','tonalite','accord'],Q=[],neuf=new Set();
   const pick=()=>{const w=TY.map(t=>1+(S.th[t]||0));let z=Math.random()*w.reduce((a,b)=>a+b);return TY.find((_,i)=>(z-=w[i])<0)||'degre'}; // les types ratés sont plus fréquents
-  for(let i=0;i<60&&Q.length<5;i++){const q=question(pick(),rnd(us));if(!Q.some(p=>p.q===q.q))Q.push(q)}
+  for(let i=0;i<60&&Q.length<5;i++){const q=question(pick(),rnd(us));const nv=NTQ(q).filter(i=>!S.vu[i]&&!neuf.has(i));if(Q.some(p=>p.q===q.q)||neuf.size&&neuf.size+nv.length>(i<50?2:3))continue;nv.forEach(i=>neuf.add(i));Q.push(q)}
   Q.sort(()=>Math.random()-.5);const N=Q.length;let first=0,ok=0;keyboard($('j-kb'),48,83);
   const ask=()=>{hint($('j-kb'),[]);if(!Q.length){next();if(D().pos<D().x.length)wait(3,`${first} sur ${N} du premier coup.${first<N?' Les erreurs ont été revues.':''}`,()=>prepare(),'ok');return}
-    const q=J.q=Q.shift();while(Math.max(...q.hint.map(n=>n.m))>83)q.hint=q.hint.map(n=>({...n,m:n.m-12}));let miss=false,over1=false;page2(q.q,q.again?['Question déjà ratée : à toi de la réussir cette fois.']:[],'txt');if(q.sig)armure(q.sig);over('');$('j-stat').textContent=`${ok} sur ${N}`;
+    const q=J.q=Q.shift(),nv=NTQ(q).filter(i=>!S.vu[i]),remet=()=>{Q.unshift(q);$('j-title').textContent=nameOf(J.x);$('j-sub').textContent=`${J.x.tag} · ${D().pos+1} sur ${D().x.length}`;ask()};if(nv.length)return montrer(nv,q.k,remet);$('j-rappel').hidden=false;J.rappel=()=>{clearTimeout(J.to);montrer(NTQ(q),q.k,remet)};while(Math.max(...q.hint.map(n=>n.m))>83)q.hint=q.hint.map(n=>({...n,m:n.m-12}));let miss=false,over1=false;page2(q.q,q.again?['Question déjà ratée : à toi de la réussir cette fois.']:[],'txt');if(q.sig)armure(q.sig);over('');$('j-stat').textContent=`${ok} sur ${N}`;
     const bad=()=>{if(miss)return;miss=true;if(!q.again)S.th[q.type]=Math.min(4,(S.th[q.type]||0)+1);hint($('j-kb'),q.hint);over(`${q.a}. ${q.why} Joue pour continuer.`,'bad')};
     onNote=m=>{if(over1)return;const p=new Set([...held].map(x=>x%12));
       if(!q.need.includes(m%12)){kcls($('j-kb'),m,'err',true);return bad()}
       if(!q.need.every(x=>p.has(x))||p.size!==q.need.length)return;
       if(q.bass!=null&&Math.min(...held)%12!==q.bass)return bad();
-      over1=true;if(miss){q.again=(q.again||0)+1;if(q.again<3)Q.splice(Math.min(Q.length,2),0,q);else ok++}else{ok++;if(!q.again){first++;S.th[q.type]=Math.max(0,(S.th[q.type]||0)-.5)}}
+      over1=true;$('j-rappel').hidden=true;if(miss){q.again=(q.again||0)+1;if(q.again<3)Q.splice(Math.min(Q.length,2),0,q);else ok++}else{ok++;if(!q.again){first++;S.th[q.type]=Math.max(0,(S.th[q.type]||0)-.5)}}
       save();if(!miss)over(`Oui : ${q.a}. ${q.why}`,'ok');J.to=setTimeout(ask,miss?900:1500)}};
   ask();
 }
@@ -1488,7 +1581,7 @@ function progres(){const ds=Object.entries(S.log).filter(([d,m])=>d>today(-7)&&m
   $('g-facts').innerHTML=[[ds.length,'jours travaillés sur 7'],[mn+' min','cette semaine'],[new Set(Object.keys(S.sk).map(i=>parseInt(i))).size+'/24','tonalités commencées'],[Object.values(S.sk).filter(x=>x.due<=today(1)).length,'compétences à revoir d’ici demain']].map(([a,b])=>`<div><b>${a}</b>${b}</div>`).join('');
   $('g-keys').innerHTML=PATH.map((p,u)=>`<button class="${S.sk[u+'g']?'ok':''}" data-k="${u}">${key(...p).title.replace(' harmonique','')}<span class="lv">${Object.entries(FILS).map(([f,n])=>`<span>${n}</span><i><b style="width:${100*(S.sk[u+f]?.l||0)/(levels(u,f).length-1)}%"></b></i>`).join('')}</span></button>`).join('');
   $('g-at').innerHTML=Object.entries(ATL).map(([a,n])=>{const l=Math.min(S.at[a]?.l||0,ECH[a]),N={r:()=>RYTHMES[l]?.[0],t:()=>TOUCHERS[l]?.n,j:()=>PROG[l]?.[0],o:()=>OREILLE[l]?.n,...Object.fromEntries('denp'.split('').map(q=>[q,()=>l<24&&TECH[q][l%6].n+(l>5?`, tour ${Math.floor(l/6)+1}`:'')])),s:()=>S.pedale?l<18&&PEDALES[l%6].n+(l>5?`, tour ${Math.floor(l/6)+1}`:''):'Appuie une fois sur la pédale, clavier relié, pour l’activer',c:()=>l<ECH.c?'Avec '+CHOIX[Math.floor(l/2)].map(d=>ROM[d]).join(' '):'',v:()=>l<ECH.v?{R:'Main droite',L:'Main gauche',RL:'Deux mains'}[VUE[l].h]:''}[a]();return`<div class="atl"><b>${n}</b><span class="lv"><span>${l} sur ${ECH[a]}</span><i><b style="width:${100*l/ECH[a]}%"></b></i></span><small>${N?(a==='s'&&!S.pedale?'':'En cours : ')+esc(N):'Tout est vu, on entretient'}</small></div>`}).join('');
-  $('g-txt').value=JSON.stringify(S);yVue()}
+  listeNotions();$('g-txt').value=JSON.stringify(S);yVue()}
 $('g-keys').onclick=e=>{const b=e.target.closest('[data-k]');if(b){const[pc,mode]=PATH[b.dataset.k];go('exos');openEx({type:'gamme',pc,mode,hands:'RL',oct:2})}};
 $('g-copy').onclick=()=>{$('g-txt').select();navigator.clipboard?.writeText($('g-txt').value).then(()=>$('g-msg').textContent='Copié.',()=>$('g-msg').textContent='Sélectionné : copie-le à la main.')};
 $('g-load').onclick=()=>{try{const x=JSON.parse($('g-txt').value);if(!x.best||!Array.isArray(x.pieces))throw 0;S={...S,...x};save();progres();$('g-msg').textContent='Restauré.'}catch(e){$('g-msg').textContent='Ce texte n’est pas une sauvegarde valide.'}};
@@ -1544,7 +1637,7 @@ function go(v){view=v;stopRun();endIm();if(rec||W)recOff();$('info').hidden=true
   if(v==='prog')programme();if(v==='progres')progres();if(v==='exos')openEx({});if(v==='impro')openIm({});if(v==='pieces')pieceList();scrollTo(0,0)}
 $('nav').onclick=e=>{if(e.target.dataset.v)go(e.target.dataset.v)};
 let lw=innerWidth;addEventListener('resize',()=>{if(innerWidth===lw)return;lw=innerWidth;if(J&&!J.paused){pause('Écran tourné. Touche Reprendre pour recommencer l’exercice.');return}if(view==='exos'&&spec.type!=='quiz'){stopRun();engrave($('score'),ex)}if(LC){const m=LC;$('l-quit').click();lire(m.all,$('l-title').textContent,m.court);return}if(view==='pieces'&&doc){if(!$('p-piece').hidden)page();if(!$('p-work').hidden)paint($('p-crop').firstElementChild,W.p,W.r)}});
-window.__t={finRep,jourRep,groupes,pieceCours,planTempo,M:()=>MT,PEDALES,jugePedale,TECH,GOALS,key,fingers,build,chord,PATH,MODES,exoAt,ECH,buildMel,decouper,joursPiece,PATHX:PATH,questionsOreille,total,levels,lesson,question,buildDay,today,GAP,done,short,lirePdf,get lec(){return lec},get LC(){return LC},get J(){return J},S:()=>S,held}; // pour les tests
+window.__t={montrer,get onNote(){return onNote},NOTIONS,notionsDe,echauffement,cleDe,OREILLE,finRep,jourRep,groupes,pieceCours,planTempo,M:()=>MT,PEDALES,jugePedale,TECH,GOALS,key,fingers,build,chord,PATH,MODES,exoAt,ECH,buildMel,decouper,joursPiece,PATHX:PATH,questionsOreille,total,levels,lesson,question,buildDay,today,GAP,done,short,lirePdf,get lec(){return lec},get LC(){return LC},get J(){return J},S:()=>S,held}; // pour les tests
 apres=yPlanifie;yVerifie();go('prog');connect(false);if(!keeps)info('Ce navigateur ne garde pas les données de cette page : ta progression sera perdue à la fermeture. Ouvre la page depuis une adresse internet plutôt que depuis un fichier.');
 }
 </script>
