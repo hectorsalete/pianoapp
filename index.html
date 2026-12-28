@@ -60,8 +60,8 @@ main{padding-block:24px 60px}
 <div class="row" style="justify-content:space-between"><div><h1 id="g-title"></h1><p class="muted" id="g-sub"></p></div><button class="main" id="g-go"></button></div>
 <div class="bar"><b id="g-bar"></b></div>
 <ol class="steps" id="g-list"></ol>
-<p class="muted">Chaque compétence revient après 1, 3, 7, 16, 35 puis 60 jours, un peu plus difficile à chaque fois. Les ateliers (rythme, toucher, harmonie, lecture, oreille) tournent d'un jour à l'autre pour garder une séance courte. Ta pièce en cours se choisit dans l'onglet Pièces.</p>
-<p class="muted">Sans lâcher le piano : la touche la plus grave recommence l'exercice, la plus aiguë lance ou quitte l'entraînement.</p>
+<p class="muted">Chaque compétence revient après 1, 3, 7, 16, 35 puis 60 jours, un peu plus difficile à chaque fois. Il y a de la technique chaque jour (doigts et déplacements, puis vélocité et doubles notes) ; les autres ateliers tournent d'un jour à l'autre. Ta pièce en cours se choisit dans l'onglet Pièces.</p>
+<p class="muted">Sans lâcher le piano : la touche la plus grave recommence l'exercice, la plus aiguë lance ou quitte l'entraînement (sauf pendant l'improvisation, où tout le clavier est à toi).</p>
 </section>
 
 <style>
@@ -384,7 +384,7 @@ function hint(box,notes){Object.values(box.k||{}).forEach(e=>{e.classList.remove
 
 /* ---------- MIDI ---------- */
 let J=null,LP=null;const held=new Set();let onNote=null,view='prog',access=null;
-function noteOn(m,v){if(LP&&(m===21||m===108)&&!LP.has(m)){if(m===21)$('l-redo').click();return}if(!LP&&J&&(m===21||m===108)){if(m===21)(J.paused?$('j-pause'):$('j-redo')).click();else if(!J.paused&&!$('j-train').hidden)$('j-train').click();return}held.add(m);const t=performance.now();for(const b of [$('e-kb'),$('i-kb'),$('j-kb'),$('l-kb')])kcls(b,m,'dn',true);onNote?.(m,v,t)}
+function noteOn(m,v){if(LP&&(m===21||m===108)&&!LP.has(m)){if(m===21)$('l-redo').click();return}if(!LP&&J&&!J.libre&&(m===21||m===108)){if(m===21)(J.paused?$('j-pause'):$('j-redo')).click();else if(!J.paused&&!$('j-train').hidden)$('j-train').click();return}held.add(m);const t=performance.now();for(const b of [$('e-kb'),$('i-kb'),$('j-kb'),$('l-kb')])kcls(b,m,'dn',true);onNote?.(m,v,t)}
 let offNote=null;
 function noteOff(m){held.delete(m);offNote?.(m,performance.now());for(const b of [$('e-kb'),$('i-kb'),$('j-kb'),$('l-kb')]){kcls(b,m,'dn',false);kcls(b,m,'err',false)}}
 function ports(){const l=[...access.inputs.values()].filter(p=>p.state!=='disconnected');
@@ -795,11 +795,12 @@ const melo=ev=>ev.filter((e,i)=>e.m>=58&&!(ev[i+1]&&ev[i+1].t-e.t<45&&ev[i+1].m>
 const vamp=k=>MODES[k.mode].deg||[0,4];
 const heard=(ev,c)=>ev.some(e=>c.pcs.every(p=>e.h.includes(p)));
 const GOALS={ // consignes d'improvisation que l'application sait vérifier ; aucune ne limite le nombre de notes
- finir:[k=>'Finir sur '+k.name(0),(ev,k)=>ev.length>0&&melo(ev).at(-1)?.m%12===k.pc],
+ finir:[k=>`Finir sur la note ${k.name(0)}, n’importe où sur le clavier`,(ev,k)=>{ // dernière note, ou basse ou sommet du dernier accord
+  let i=ev.length-1;if(i<0)return false;const g=[ev[i].m];while(i>0&&ev[i].t-ev[i-1].t<120)g.push(ev[--i].m);return ev.at(-1).m%12===k.pc||Math.min(...g)%12===k.pc||Math.max(...g)%12===k.pc}],
  phrases:[()=>'Au moins cinq phrases séparées par un silence',ev=>ev.length>0&&ev.filter((e,i)=>i&&e.t-ev[i-1].t>1000).length>=4],
  car:[k=>'Faire entendre au moins quatre fois '+k.name(MODES[k.mode].car)+', la couleur du mode',(ev,k)=>ev.filter(e=>e.m%12===(k.pc+k.s[MODES[k.mode].car])%12).length>=4],
  accords:[k=>'Faire entendre les accords '+vamp(k).map(d=>chord(k,d).name+' ('+ROM[d]+')').join(' et '),(ev,k)=>vamp(k).every(d=>heard(ev,chord(k,d)))],
- motif:[()=>'Répéter trois fois un même motif de trois notes dans la mélodie',ev=>{const p=melo(ev).map(e=>e.m%12),c={};for(let i=0;i+2<p.length;i++){const q=p.slice(i,i+3);if(new Set(q).size<2)continue;const id=q.join();if(!c[id])c[id]={n:0,e:-1};if(i>c[id].e){c[id].n++;c[id].e=i+2}}return Object.values(c).some(x=>x.n>=3)}],
+ motif:[()=>'Répéter trois fois un même motif de trois notes dans la mélodie',ev=>[melo(ev),ev.filter(e=>e.m<60),ev].some(l=>{const p=l.map(e=>e.m%12),c={};for(let i=0;i+2<p.length;i++){const q=p.slice(i,i+3);if(new Set(q).size<2)continue;const id=q.join();if(!c[id])c[id]={n:0,e:-1};if(i>c[id].e){c[id].n++;c[id].e=i+2}}return Object.values(c).some(x=>x.n>=3)})],
  nuances:[()=>'Créer un vrai contraste entre notes douces et notes fortes',ev=>{const v=ev.map(e=>e.v).sort((a,b)=>a-b),q=v.length>>2;return q>4&&v.slice(-q).reduce((a,b)=>a+b,0)/q-v.slice(0,q).reduce((a,b)=>a+b,0)/q>=25}],
  registre:[()=>'Voyager sur au moins trois octaves',ev=>ev.length>0&&Math.max(...ev.map(e=>e.m))-Math.min(...ev.map(e=>e.m))>=36]};
 // Quatre fils par tonalité ; chaque fil a des niveaux. Réussir un niveau repousse la révision et la rend plus exigeante.
@@ -826,7 +827,7 @@ function lesson(u,f){ // une notion courte, au moment où elle sert
 
 /* ---------- ateliers : rythme, toucher, enchaînements, harmonisation, oreille, lecture à vue ----------
    Chacun est une échelle de niveaux. Un niveau réussi ouvre le suivant ; les anciens reviennent dans une autre tonalité. */
-const ATL={r:'Rythme',t:'Toucher',j:'Enchaînements',c:'Harmoniser',o:'Oreille',v:'Lecture à vue'}, TIERS=1/3;
+const ATL={d:'Doigts',e:'Vélocité',n:'Doubles notes',p:'Déplacements',r:'Rythme',t:'Toucher',j:'Enchaînements',c:'Harmoniser',o:'Oreille',v:'Lecture à vue'}, TIERS=1/3;
 S.at??={};
 const hasard=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const cycle=(p,n,f)=>Array.from({length:n},(_,i)=>f(i,p[i%p.length]));
@@ -899,11 +900,61 @@ function exoVue(l,pc,mode,graine){
   const v=V.h==='R'?{R:ligne('R',rt),L:[]}:V.h==='L'?{R:[],L:ligne('L',rt)}:{R:ligne('R',rt),L:ligne('L',V.g===4?[[4]]:V.g===2?[[2,2]]:[[1,1,2],[2,1,1],[1,1,1,1]])};
   return[mel(pc,mode,V.h,V.h==='RL'?46:54,v,{x:{titre:'Lecture à vue',vue:1}})];
 }
+/* ---------- technique : quatre familles, reprises en boucle, plus vite et dans d'autres tonalités ---------- */
+const xx=(n,a)=>Array.from({length:n},()=>a).flat(), DC=.25, C5=[[0,'majeur']];
+const notes=(ds,b,f)=>ds.map((d,i)=>[Array.isArray(b)?b[i%b.length]:b,d===null?[]:[].concat(d),f?[].concat(f[i%f.length]):null]);
+const fin=(d,f,b=4)=>[b,[].concat(d),[].concat(f)];
+const MARCHE=[0,1,2,3,4,5,5,4,3,2,1,0], POS=[0,1,2,3,2,1];
+const marche=(m,f,b)=>MARCHE.flatMap(p=>notes(m.map(d=>d+p),b,f));
+const allerRetour=n=>[...Array(n+1).keys(),...[...Array(n).keys()].reverse()];
+const doigtsG=(k,h,o,sq,dec=0)=>{const f=fingers(k,h,o);return sq.map(d=>f[d+dec])};
+const basse=k=>k.pc<7?-24:-12;
+// chaque exercice rend {R,L} ; h : mains travaillées, b : tempo de départ, blanc : reste en do majeur (doigté sur touches blanches)
+const TECH={
+ d:[
+  {n:'Les cinq doigts en marche',b:46,f:()=>({R:[...marche([0,2,3,4,5,4,3,2],[1,2,3,4,5,4,3,2],DC),fin(0,1)],L:[...marche([0,2,3,4,5,4,3,2],[5,4,3,2,1,2,3,4],DC),fin(0,5)]})},
+  {n:'Quatrième et cinquième doigts, en miroir',b:48,f:()=>({R:[...POS.flatMap(p=>notes(xx(2,[2,3,4,3]).map(d=>d+p),DC,[3,4,5,4])),fin(0,1)],L:[...POS.flatMap(p=>notes(xx(2,[2,1,0,1]).map(d=>d+p),DC,[3,4,5,4])),fin(0,5)]})},
+  {n:'Passage du pouce',b:50,blanc:1,f:()=>({R:[...POS.flatMap(p=>notes([0,1,2,3,2,1].map(d=>d+p),TIERS,[1,2,3,1,3,2])),fin(0,1)],L:[...POS.flatMap(p=>notes([3,2,1,0,1,2].map(d=>d+4-p),TIERS,[1,2,3,1,3,2])),fin(0,5)],sL:-24})},
+  {n:'Trilles, doigt par doigt',b:52,f:()=>({R:[...[0,1,2,3].flatMap(p=>[...notes(xx(6,[p,p+1]),DC,[p+1,p+2]),fin(p,p+1,1)]),fin(0,1)],L:[...[0,1,2,3].flatMap(p=>[...notes(xx(6,[p,p+1]),DC,[5-p,4-p]),fin(p,5-p,1)]),fin(0,5)]})},
+  {n:'Extension vers le cinquième doigt',b:46,f:()=>({R:[...marche([0,2,5,4,3,4,3,2],[1,2,5,4,3,4,3,2],DC),fin(0,1)],L:[...marche([0,2,5,4,3,4,3,2],[5,4,1,2,3,2,3,4],DC),fin(0,5)]})},
+  {n:'Notes répétées en changeant de doigt',b:48,f:()=>{const s=[0,1,2,3,4,3,2,1].flatMap(d=>[d,d,d,d]);return{R:[...notes(s,DC,[4,3,2,1]),fin(0,1)],L:[...notes(s,DC,[4,3,2,1]),fin(0,1)]}}}],
+ e:[
+  {n:'Gamme en doubles croches',b:48,f:k=>{const s=allerRetour(14).slice(0,-1),q=[...s,...s];return{R:[...notes(q,DC,doigtsG(k,'R',2,q)),fin(0,1,2)],L:[...notes(q,DC,doigtsG(k,'L',2,q)),fin(0,fingers(k,'L',2)[0],2)],sL:basse(k)}}},
+  {n:'Gamme en rythme pointé',b:60,f:k=>{const s=allerRetour(14).slice(0,-1),r=[.75,DC];return{R:[...notes(s,r,doigtsG(k,'R',2,s)),fin(0,fingers(k,'R',2)[0],2)],L:[...notes(s,r,doigtsG(k,'L',2,s)),fin(0,fingers(k,'L',2)[0],2)],sL:basse(k)}}},
+  {n:'Gamme en mouvement contraire',b:66,f:k=>{const s=allerRetour(14).slice(0,-1),g=s.map(d=>14-d),h=k.pc>=7;return{R:[...notes(s,.5,doigtsG(k,'R',2,s)),fin(0,fingers(k,'R',2)[0],2)],L:[...notes(g,.5,doigtsG(k,'L',2,g)),fin(14,fingers(k,'L',2)[14],2)],sR:h?12:0,sL:h?-24:-36}}},
+  {n:'Gamme chromatique',b:46,blanc:1,f:()=>{const o=[0,[0,1],1,[1,1],2,3,[3,1],4,[4,1],5,[5,1],6],up=[...o,...o.map(d=>Array.isArray(d)?[d[0]+7,1]:d+7),14],s=[...up,...up.slice(1,-1).reverse()],n=q=>Array.isArray(q),v=q=>mod(n(q)?q[0]:q,7),
+     w=(t,f)=>[...t.map(q=>[DC,[q],[n(q)?3:f(v(q))]])];const r=w(s,d=>d===3||d===0?2:1),l=w(s,d=>d===2||d===6?2:1);r[0][2]=[1];return{R:[...r,fin(0,1)],L:[...l,fin(0,1)],sL:-24}}},
+  {n:'Gamme par élans',b:58,f:k=>{const s=allerRetour(14).slice(0,-1),r=[...xx(5,[1,DC,DC,DC,DC]),.5,.5,1];return{R:[...notes(s,r,doigtsG(k,'R',2,s)),fin(0,fingers(k,'R',2)[0])],L:[...notes(s,r,doigtsG(k,'L',2,s)),fin(0,fingers(k,'L',2)[0])],sL:basse(k)}}},
+  {n:'Gamme à la tierce',b:60,f:k=>{const s=allerRetour(14).slice(0,-1);return{R:[...notes(s.map(d=>d+2),.5,doigtsG(k,'R',3,s,2)),fin(2,fingers(k,'R',3)[2],2)],L:[...notes(s,.5,doigtsG(k,'L',2,s)),fin(0,fingers(k,'L',2)[0],2)],sL:basse(k)}}}],
+ n:[
+  {n:'Tierces, cinq doigts',b:54,f:()=>{const s=xx(6,[[0,2],[1,3],[2,4],[1,3]]);return{R:[...notes(s,.5,[[1,3],[2,4],[3,5],[2,4]]),fin([0,2],[1,3])],L:[...notes(s,.5,[[5,3],[4,2],[3,1],[4,2]]),fin([0,2],[5,3])]}}},
+  {n:'Accords brisés, puis plaqués',b:60,f:()=>{const A=[[0,2,4],[2,4,7],[4,7,9],[2,4,7]],fr=[[1,3,5],[1,2,5],[1,3,5],[1,2,5]],fl=[[5,3,1],[5,3,1],[5,2,1],[5,3,1]],m=F=>[...A.flatMap((a,i)=>[...[0,1,2,1].map(j=>[.5,[a[j]],[F[i][j]]]),[2,a,F[i]]]),fin(A[0],F[0])];return{R:m(fr),L:m(fl)}}},
+  {n:'Octaves',b:60,f:k=>{const s=allerRetour(7).slice(0,-1).map(d=>[d,d+7]);return{R:[...notes(s,1,[[1,5]]),fin([0,7],[1,5],2)],L:[...notes(s,1,[[5,1]]),fin([0,7],[5,1],2)],sL:-24}}},
+  {n:'Accords répétés, poignet souple',b:56,f:()=>{const A=[[0,2,4],[0,3,5],[-1,1,4],[0,2,4]],m=F=>[...A.flatMap((a,i)=>[...xx(6,[[.5,a,F[i]]]),[1,a,F[i]]]),fin(A[0],F[0])];return{R:m([[1,3,5],[1,3,5],[1,2,5],[1,3,5]]),L:m([[5,3,1],[5,2,1],[5,3,1],[5,3,1]])}}},
+  {n:'Sixtes',b:58,f:()=>{const s=[0,1,2,3,4,3,2,1].flatMap(d=>[[d,d+5],[d,d+5]]);return{R:[...notes(s,.5,[[1,5]]),fin([0,5],[1,5])],L:[...notes(s,.5,[[5,1]]),fin([0,5],[5,1])]}}},
+  {n:'Pouce et tierce en balancier',b:60,f:()=>{const m=F=>[...[0,1,2,3,4,3,2,1].flatMap(d=>xx(2,[[.5,[d],[F[0]]],[.5,[d+2,d+4],F[1]]])),fin([0,2,4],[F[0],...F[1]])];return{R:m([1,[3,5]]),L:m([5,[3,1]])}}}],
+ p:[
+  {n:'Basse d’Alberti',b:52,g:1,f:()=>{const A=[[0,4,2,4],[0,5,3,5],[-1,4,1,4],[0,4,2,4]],F=[[5,1,3,1],[5,1,2,1],[5,1,3,1],[5,1,3,1]];return{L:[...A.flatMap((a,i)=>notes(xx(4,a),DC,F[i])),fin([0,4],[5,1])],R:[[2,[4],[5]],[1,[2],[3]],[1,[4],[5]],[2,[5],[5]],[2,[3],[3]],[2,[4],[4]],[2,[1],[2]],[2,[2],[3]],[2,[1],[2]],fin(0,1)]}}},
+  {n:'Arpèges sur deux octaves',b:62,arp:1},
+  {n:'Basse et accord : les sauts',b:58,g:1,f:k=>{const m=(b,a,q,F)=>[[1,[b],[5]],[1,a,F],[1,[q],[5]],[1,a,F]],I=m(0,[7,9,11],4,[5,3,1]),IV=m(3,[7,10,12],0,[5,2,1]),V=m(4,[6,8,11],1,[5,3,1]);return{L:[...I,...IV,...V,...I,...V,fin([0,7],[5,1])],R:[[2,[2],[3]],[2,[4],[5]],[2,[5],[5]],[2,[3],[3]],[2,[4],[4]],[2,[1],[2]],[2,[2],[3]],[2,[4],[5]],[2,[3],[4]],[2,[1],[2]],fin(0,1)],sL:-24}}},
+  {n:'Arpèges partagés entre les mains',b:52,d:1,f:()=>{const A=[0,3,4,0],R=[],L=[];A.forEach(a=>{for(let i=0;i<2;i++){const p=a>2?a-7:a;L.push(...notes([p,p+2,p+4],TIERS,[5,3,1]),[1,null]);R.push([1,null],...notes([p+7,p+9,p+11].map(d=>d-7),TIERS,[1,3,5]))}});return{R:[...R,fin([0,2,4],[1,3,5])],L:[...L,fin([0,4],[5,1])]}}},
+  {n:'Accompagnement en nocturne',b:50,g:1,f:()=>{const A=[0,3,4,0],L=A.flatMap(a=>xx(2,notes([0,4,7,9,7,4].map(d=>d+a),TIERS,[5,2,1,2,1,2])));return{L:[...L,fin([0,4],[5,1])],R:[[3,[4],[5]],[1,[2],[3]],[3,[5],[5]],[1,[3],[3]],[3,[4],[5]],[1,[1],[2]],[4,[2],[3]],fin(0,1)],sL:-24}}},
+  {n:'Viser juste : grands sauts',b:54,f:()=>{const s=[0,7,1,8,2,9,3,10,4,11,3,10,2,9,1,8];return{R:[...notes(s,1,[1,5]),fin(0,1)],L:[...notes(s,1,[5,1]),fin(0,5)],sL:-24}}}]};
+const facile=t=>t.filter(([p])=>[0,7,5,2,9,4].includes(p));
+function exoTech(a,l,tons,r){ // premier tour : mains séparées puis ensemble ; ensuite, ensemble dans deux tonalités, de plus en plus vite
+  const N=TECH[a].length,X=TECH[a][l%N],tour=Math.floor(l/N),pool=X.blanc?C5:tour?tons:(a==='e'?tons:facile(tons).length?facile(tons):C5),i=Math.floor(r()*pool.length),bpm=Math.round(X.b*(1+.14*tour)),x={titre:'Technique : '+low(X.n)};
+  const m=([pc,mode],h,b)=>{if(X.arp)return{kind:'score',spec:{type:'arp',pc,mode,hands:h,oct:1},bpm:b,mem:0,...x};const e=X.f(key(pc,mode));return mel(pc,mode,h,b,{R:h.includes('R')?e.R:[],L:h.includes('L')?e.L:[]},{sR:e.sR,sL:e.sL,x})};
+  const t1=pool[i],t2=pool[(i+1)%pool.length];
+  if(X.d)return[m(t1,'RL',bpm),m(t2,'RL',bpm+4)];
+  if(!tour)return X.g?[m(t1,'L',bpm),m(t1,'RL',bpm)]:[m(t1,'R',bpm+4),m(t1,'L',bpm+4),m(t1,'RL',bpm)];
+  return[m(t1,'RL',bpm),m(t2,'RL',t1===t2?bpm+3:bpm),m(t1,'RL',bpm+6)];
+}
 const OREILLE=[{n:'Tierces et secondes',iv:[1,2,3,4]},{n:'Quartes et quintes',iv:[4,5,7,12]},{n:'Phrases de trois notes',ph:3,s:1},{n:'Majeur ou mineur',ac:[[4,7],[3,7]]},{n:'Intervalles qui descendent',iv:[-1,-2,-3,-4,-5,-7]},{n:'Phrases de quatre notes',ph:4,s:2},{n:'Sixtes et septièmes',iv:[7,8,9,10,11,12]},{n:'Majeur, mineur, diminué, augmenté',ac:[[4,7],[3,7],[3,6],[4,8]]},{n:'Phrases de cinq notes',ph:5,s:2},{n:'Accords de septième',ac:[[4,7,10],[4,7,11],[3,7,10]]},{n:'Phrases de six notes',ph:6,s:3}];
-const ECH={r:RYTHMES.length,t:TOUCHERS.length,j:PROG.length,c:CHOIX.length*2,o:OREILLE.length,v:VUE.length};
+const ECH={d:24,e:24,n:24,p:24,r:RYTHMES.length,t:TOUCHERS.length,j:PROG.length,c:CHOIX.length*2,o:OREILLE.length,v:VUE.length};
 function exoAt(a,l,graine,tons){
   const r=hasard(graine),pick=x=>x[Math.floor(r()*x.length)],M=tons.filter(t=>t[1]==='majeur'),m=tons.filter(t=>t[1]==='mineur'),ton=pick(tons);let x;
-  if(a==='r')x=exoRythme(l,...ton);
+  if(TECH[a])x=exoTech(a,l,tons,r);
+  else if(a==='r')x=exoRythme(l,...ton);
   else if(a==='t'){const T=TOUCHERS[l];x=[{...T.m(ton),tch:l,titre:'Toucher : '+low(T.n),cons:T.c}]}
   else if(a==='j'){const md=PROG[l][1];x=exoProg(l,...(md==='mineur'||md==='eolien'?pick(m):pick(M)))}
   else if(a==='c')x=exoHarm(Math.floor(l/2),...(l%2&&m.length?pick(m):pick(M)),graine);
@@ -930,12 +981,12 @@ function graverMel(box,ex,sc){
   for(let b=0;b<bars;b++){const w=dens[b]+(b?0:first-20),vs=[],sv=[],bm=[],tp=[];
     hs.forEach(h=>{const clef=h==='R'?'treble':'bass',s=new VF.Stave(x,top-40+(h==='L'&&both?gap:0),w);if(!b)s.addClef(clef).addKeySignature(ex.k.sig).addTimeSignature('4/4');if(b===bars-1)s.setEndBarType(VF.Barline.type.END);s.setContext(cx).draw();
       const ev=ex.v[h].filter(e=>e.b>=b*4-.01&&e.b<b*4+3.99),ns=ev.map(e=>{const tri=Math.abs(e.d-TIERS)<.01,D=tri?['8',0]:{.25:['16',0],.5:['8',0],.75:['8',1],1:['q',0],1.5:['q',1],2:['h',0],3:['h',1],4:['w',0]}[e.d],rest=!e.n.length;
-        const n=new VF.StaveNote({clef,keys:rest?[clef==='treble'?'b/4':'d/3']:e.n.map(q=>q.key),duration:D[0]+(rest?'r':''),dots:D[1],auto_stem:!rest});if(D[1])VF.Dot.buildAndAttach([n],{all:true});
+        const n=new VF.StaveNote({clef,keys:rest?[clef==='treble'?'b/4':'d/3']:e.n.map(q=>q.key),duration:D[0]+(rest?'r':''),dots:D[1],...(rest||h==='R'?{auto_stem:!rest}:{stem_direction:1})});if(D[1])VF.Dot.buildAndAttach([n],{all:true});
         const up=h==='R';(up?e.n:[...e.n].reverse()).forEach(q=>{if(q.f)n.addModifier(new VF.Annotation(String(q.f)).setFont('Figtree, Arial',13,'bold').setVerticalJustification(up?VF.Annotation.VerticalJustify.TOP:VF.Annotation.VerticalJustify.BOTTOM))});
         if(e.lab)n.addModifier(new VF.Annotation(e.lab).setFont('Figtree, Arial',14,'normal').setVerticalJustification(VF.Annotation.VerticalJustify.TOP));
         n.hand=h;n.px=()=>(n.getAbsoluteX()+n.getGlyphWidth()/2)*sc;drawn[e.i].push(n);n.tri=tri;return n});
       const tr=ns.filter(n=>n.tri);for(let i=0;i+2<tr.length;i+=3)tp.push(new VF.Tuplet(tr.slice(i,i+3),{bracketed:false}));
-      const v=new VF.Voice({num_beats:4,beat_value:4}).setMode(VF.Voice.Mode.SOFT).addTickables(ns);VF.Accidental.applyAccidentals([v],ex.k.sig);bm.push(...VF.Beam.generateBeams(ns,{groups:[new VF.Fraction(1,4)]}));vs.push(v);sv.push(s)});
+      const v=new VF.Voice({num_beats:4,beat_value:4}).setMode(VF.Voice.Mode.SOFT).addTickables(ns);VF.Accidental.applyAccidentals([v],ex.k.sig);bm.push(...VF.Beam.generateBeams(ns,{groups:[new VF.Fraction(1,4)],...(h==='L'?{stem_direction:1}:{})}));vs.push(v);sv.push(s)});
     const f=new VF.Formatter();vs.forEach(v=>f.joinVoices([v]));const sx=Math.max(...sv.map(s=>s.getNoteStartX()));sv.forEach(s=>s.setNoteStartX(sx));f.format(vs,x+w-sx-22);vs.forEach((v,i)=>v.draw(cx,sv[i]));bm.forEach(q=>q.setContext(cx).draw());tp.forEach(q=>q.setContext(cx).draw());
     if(both){const C=t=>new VF.StaveConnector(sv[0],sv[1]).setType(VF.StaveConnector.type[t]).setContext(cx).draw();if(!b){C('BRACE');C('SINGLE_LEFT')}C(b===bars-1?'BOLD_DOUBLE_RIGHT':'SINGLE_RIGHT')}
     x+=w}
@@ -996,13 +1047,13 @@ if(!S.sk){ // première ouverture : Do majeur et la mineur sont connus ; les sé
   PATH.forEach((_,u)=>{const l=p>=u*21+21?2:p>=u*21+10?1:0;if(l)[...'gah'].forEach((f,i)=>{S.sk[u+f]={l:Math.max(l,S.sk[u+f]?.l||0),due:today(i%3)}});if(l===2)S.sk[u+'m']={l:1,due:today(1)}});
 }
 S.th??={};
-const secs=x=>x.kind==='lecon'?25:x.kind==='theo'?110:x.kind==='ear'?120:x.kind==='imp'?85:x.kind==='piece'?12+x.n*(x.h==='RL'||x.h==='LR'?1.7:1.1):(9+60/x.bpm*(4+(x.kind==='deg'?32:x.spec.type==='mel'?Math.max(...['R','L'].map(h=>(x.spec.v[h]||[]).reduce((a,e)=>a+e[0],0))):x.spec.type==='cad'||x.spec.type==='arp'||(x.spec.type==='gamme'&&x.spec.oct===1)?8:16)))*1.7;
+const secs=x=>x.kind==='lecon'?25:x.kind==='theo'?70:x.kind==='ear'?120:x.kind==='imp'?125:x.kind==='piece'?12+x.n*(x.h==='RL'||x.h==='LR'?1.7:1.1):(9+60/x.bpm*(4+(x.kind==='deg'?32:x.spec.type==='mel'?Math.max(...['R','L'].map(h=>(x.spec.v[h]||[]).reduce((a,e)=>a+e[0],0))):x.spec.type==='cad'||x.spec.type==='arp'||(x.spec.type==='gamme'&&x.spec.oct===1)?8:16)))*1.7;
 const total=l=>l.reduce((a,x)=>a+secs(x),0)/60;
 const lvl=(id)=>{const u=parseInt(id),f=id.at(-1),L=levels(u,f),l=Math.min(S.sk[id]?.l||0,L.length-1),n=Math.min(8,S.sk[id]?.n||0);return L[l].map(x=>({...x,bpm:x.bpm+4*n}))};
 function atelier(a,n){ // le niveau en cours, précédé une fois sur deux d'un ancien niveau dans une autre tonalité
   const s=S.at[a]??={l:0},tons=PATH.filter((_,u)=>S.sk[u+'g']),l=Math.min(s.l,ECH[a]-1),g=n*97+a.charCodeAt(0)*13+(s.v||0)*7;
   const out=exoAt(a,l,g,tons).map((x,i,t)=>({...x,last:i===t.length-1}));if(l>0&&(s.v||0)%2&&a!=='o'&&a!=='v')out.unshift(...exoAt(a,(n*5+(s.v||0))%l,g+1,tons).slice(-1).map(x=>({...x,tag:ATL[a]+' · révision',last:false,bonus:1})));return out}
-const RONDE=[['r','v'],['j','t'],['c','r'],['v','j'],['t','c']]; // cinq jours : chaque atelier revient deux fois
+const RONDE=[['r','v'],['t','j'],['v','r'],['t','c']], TJ=[['d','p'],['e','n']]; // technique : deux familles par jour ; l'harmonie revient moins souvent
 function buildDay(bonus){
   const t=today(),n=dayNo(),known=Object.keys(S.sk);let rev=known.filter(i=>S.sk[i].due<=t).sort((a,b)=>S.sk[a].due<S.sk[b].due?-1:S.sk[a].due>S.sk[b].due?1:S.sk[a].l-S.sk[b].l);
   const late=rev.length;if(bonus)rev=known.sort((a,b)=>S.sk[a].l-S.sk[b].l||S.sk[a].due.localeCompare(S.sk[b].due)).slice(0,2);
@@ -1015,14 +1066,14 @@ function buildDay(bonus){
   // nouveauté : une par jour, en commençant par la tonalité de la pièce en cours
   const pc=pieceCours(),cle=pc?.cle!=null?mod(7*pc.cle,12):null,ordre=PATH.map((_,u)=>u),pri=cle==null?[]:ordre.filter(u=>PATH[u].join()===cle+',majeur'||PATH[u].join()===mod(cle+9,12)+',mineur');
   const news=[];if(!bonus&&late<=9&&known.filter(i=>S.sk[i].l<2).length<6){for(const u of [...ordre.filter(u=>'gahm'.split('').some(f=>S.sk[u+f])),...pri,...ordre]){const f=[...'gahm'].find(f=>!S.sk[u+f]);if(f){news.push({...lesson(u,f),tag:'Nouveau'},...levels(u,f)[0].map((x,j,a)=>({...x,tag:'Nouveau',last:j===a.length-1})));break}}}
-  const pi=joursPiece(pc,bonus),at=RONDE[(n+(bonus?2:0))%5].map(a=>atelier(a,n)),tete=n%2?{kind:'theo',tag:'Théorie'}:atelier('o',n)[0];
+  const pi=joursPiece(pc,bonus),at=RONDE[(n+(bonus?2:0))%4].map(a=>atelier(a,n)),tq=TJ[(n+(bonus?1:0))%2].map(a=>atelier(a,n)),tete=n%2===0?[atelier('o',n)[0]]:n%4===1?[{kind:'theo',tag:'Théorie'}]:[]; // théorie : un jour sur quatre
   // ordre : échauffement, nouveauté, atelier, pièce au milieu quand l'attention est bonne, puis le reste et l'improvisation
-  const rest=R.slice(1),h=Math.ceil(rest.length/2),out=[...(R[0]||[]),...news,...at[0],...rest.slice(0,h).flat(),...pi,tete,...rest.slice(h).flat(),...(bonus&&pi.length?[]:at[1])];
+  const rest=R.slice(1),h=Math.ceil(rest.length/2),out=[...(R[0]||[]),...tq[0],...news,...at[0],...rest.slice(0,h).flat(),...pi,...tq[1],...tete,...rest.slice(h).flat(),...(bonus&&pi.length?[]:at[1])];
   const w=news.find(y=>y.kind==='score');if(w)out.push({...w,mem:1,tag:'Rappel',last:false,sk:null}); // rappel de la nouveauté, de mémoire
   const act=news[0]||out.find(x=>x.u!=null)||{u:0},u=act.u,m=act.f==='m'||n%3===2&&S.sk[u+'m'],[ip,im2]=m?modeOf(u):PATH[u];
   const pool=['accords','motif','nuances','phrases','registre'],i=n%5;
   out.push({kind:'imp',tag:'Improvisation',pc:ip,mode:im2,u,g:[...(m?['car']:[pool[(i+2)%5]]),pool[i],'finir']});
-  S.day={d:t,x:out,pos:0,f:{},bonus:!!bonus,v:7};save();
+  S.day={d:t,x:out,pos:0,f:{},bonus:!!bonus,v:8};save();
 }
 const D=()=>S.day;
 function done(x){ // un niveau est réussi quand son dernier exercice est validé
@@ -1040,13 +1091,13 @@ function nameOf(x){
   if(x.kind==='imp')return'Improvisation en '+low(key(x.pc,x.mode).title);
   const p=x.spec;return TN[p.type]+(p.type==='gamme'?', '+(p.oct===2?'deux octaves':'une octave'):'')+', '+low(key(p.pc,p.mode).title);
 }
-const subOf=x=>x.kind==='piece'?`${x.sous[0].toUpperCase()+x.sous.slice(1)} · ${HN[x.h==='LR'?'RL':x.h]}${x.mem?' · de mémoire':' · pas à pas'}`:x.kind==='ear'?'Écoute, puis rejoue':x.alts?`Mélodie à droite, accords à trouver à gauche · noire à ${x.bpm}`:x.kind==='imp'?'Une minute, tempo libre':x.kind==='theo'?'Huit questions, tu réponds en jouant':x.kind==='lecon'?'Lis, puis joue la tonique':(x.kind==='deg'?'Main au choix · un accord tous les 4 temps':HN[x.spec.type==='cad'?'RL':x.spec.hands].replace(/^m/,'M'))+' · noire à '+x.bpm+(x.mem?' · de mémoire':'');
+const subOf=x=>x.kind==='piece'?`${x.sous[0].toUpperCase()+x.sous.slice(1)} · ${HN[x.h==='LR'?'RL':x.h]}${x.mem?' · de mémoire':' · pas à pas'}`:x.kind==='ear'?'Écoute, puis rejoue':x.alts?`Mélodie à droite, accords à trouver à gauche · noire à ${x.bpm}`:x.kind==='imp'?'Une minute et demie, tempo libre':x.kind==='theo'?'Cinq questions, tu réponds en jouant':x.kind==='lecon'?'Lis, puis joue la tonique':(x.kind==='deg'?'Main au choix · un accord tous les 4 temps':HN[x.spec.type==='cad'?'RL':x.spec.hands].replace(/^m/,'M'))+' · noire à '+x.bpm+(x.mem?' · de mémoire':'');
 const LECTEUR=2,redecoupe=(p,L)=>{const c=decouper(L);if(p.cut&&JSON.stringify(c.map(z=>[z.a,z.b]))!==JSON.stringify(p.cut.map(z=>[z.a,z.b])))p.ps={};p.cle=L.cle;p.cut=c;p.lv=LECTEUR};
 let prepa=false;
 async function preparerPiece(){ // pièces ajoutées avant cette version : découpage au premier passage
   const p=pieceCours();if(prepa||!p||p.cut&&p.lv===LECTEUR)return;prepa=true;try{const d=await store('readonly',s=>s.get(p.id));if(d){const L=await lirePdf(await loadPdf(d));if(L.pas.length){redecoupe(p,L);p.lu=L.pas.length;if(D()&&!D().pos&&!J)S.day=null;save();if(view==='prog'&&!J)programme()}else p.lu=0}else p.lu=0}catch(e){console.warn(e)}prepa=false}
 function programme(){
-  preparerPiece();  if(!D()||D().d!==today()||(D().v!==7&&!D().pos))buildDay();
+  preparerPiece();  if(!D()||D().d!==today()||(D().v!==8&&!D().pos))buildDay();
   {const d=D(),q=pieceCours();if(q?.cut&&!d.bonus&&d.pos<d.x.length&&!d.x.some(x=>x.kind==='piece')&&!d.sp){if(!d.pos)buildDay();else{d.x.splice(d.pos+1,0,...joursPiece(q));save()}D().sp=1}} /* pièce ajoutée en cours de journée */const d=D(),end=d.pos>=d.x.length;
   $('g-title').textContent=end?'Séance terminée':'Séance du jour';$('g-sub').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})+(end?' · La suite revient demain.':` · environ ${Math.max(1,Math.round(total(d.x.slice(d.pos))))} min${d.pos?' restantes':''}`);
   $('g-go').textContent=end?'Séance en plus':d.pos?'Continuer':'Commencer';$('g-bar').style.width=100*d.pos/d.x.length+'%';
@@ -1063,7 +1114,7 @@ $('j-train').onclick=()=>{if(!J)return;if(J.paused){J.paused=false;J.t0=Date.now
 $('j-pause').onclick=()=>{if(J.paused){if(D().pos>=D().x.length)return $('j-quit').click();J.paused=false;$('j-pause').textContent='Pause';J.t0=Date.now();audio();prepare()}else pause('En pause. L’exercice reprendra au début.')};
 function pause(t){halt();if(LC?.prog)fermerLire();logTime();J.paused=true;$('j-pause').textContent='Reprendre';over(t)}
 function logTime(){if(J&&!J.paused){const d=today();S.log[d]=(S.log[d]||0)+(Date.now()-J.t0)/6e4;save()}}
-function halt(){cancelAnimationFrame(J?.raf);clearTimeout(J?.to);clearInterval(J?.iv);onNote=null;stopMetro();$('j-count').textContent='';offNote=null;J&&(J.rejouer=null)}
+function halt(){if(J)J.libre=false;cancelAnimationFrame(J?.raf);clearTimeout(J?.to);clearInterval(J?.iv);onNote=null;stopMetro();$('j-count').textContent='';offNote=null;J&&(J.rejouer=null)}
 const roll=x=>$('j-roll').style.transform=`translateX(${$('j-stage').clientWidth*.3-x}px)`;
 function wait(sec,txt,f,c){let n=sec;const show=()=>over(typeof txt==='function'?txt(n):txt,c);show();J.iv=setInterval(()=>{n--;if(n<=0){clearInterval(J.iv);f()}else show()},1000)}
 
@@ -1184,25 +1235,26 @@ const IVN=[['seconde',{1:'mineure',2:'majeure',3:'augmentée'}],['tierce',{3:'mi
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 function question(type,u){
   const [pc,mode]=PATH[u],k=key(pc,mode),T=k.title.replace(' harmonique',''),maj=mode==='majeur',one=(q,d,why)=>({type,q,need:[(pc+k.s[mod(d,7)])%12],a:k.name(d),why,hint:[k.note(d)]});
-  if(type==='degre'){const d=1+Math.floor(Math.random()*6);return one(`Joue la ${FUN[d]} de ${T}.`,d,`C’est le degré ${ROM[d]}.`)}
-  if(type==='relatif')return maj?one(`Joue la tonique du relatif mineur de ${T}.`,5,'Le relatif mineur commence sur le VI, une tierce mineure sous la tonique.'):one(`Joue la tonique du relatif majeur de ${T}.`,2,'Le relatif majeur commence sur le III, une tierce mineure au-dessus.');
+  if(type==='degre'){const d=1+Math.floor(Math.random()*6);return one(`En ${low(T)}, joue la ${d+1}e note de la gamme (degré ${ROM[d]}, la ${FUN[d]}).`,d,`Compte à partir de ${k.name(0)}.`)}
+  if(type==='relatif')return maj?one(`Quelle gamme mineure a les mêmes dièses ou bémols à la clé que ${low(T)} ? Joue sa première note.`,5,'C’est le relatif mineur : il commence une tierce mineure plus bas.'):one(`Quelle gamme majeure a les mêmes dièses ou bémols à la clé que ${low(T)} ? Joue sa première note.`,2,'C’est le relatif majeur : il commence une tierce mineure plus haut.');
   if(type==='armure'){const M=maj?k:key((pc+3)%12,'majeur'),ac=spell(M.pc,'majeur').ac,n=ac.reduce((a,x)=>a+Math.abs(x),0),sh=ac.some(x=>x>0);
-    const txt=n?`${n} ${sh?'dièse':'bémol'}${n>1?'s':''}`:'rien';
-    if(maj)return one(`À la clé : ${txt}. Joue la tonique majeure.`,0,!n?'Sans altération, c’est Do majeur.':sh?'Le dernier dièse est la sensible : la tonique est un demi-ton au-dessus.':n===1?'Un seul bémol : c’est Fa majeur, à retenir.':'L’avant-dernier bémol porte le nom de la tonique.');
-    return one(`À la clé : ${txt}. Joue la tonique mineure.`,0,'Trouve la tonique majeure, puis descends d’une tierce mineure.')}
+    const txt=n?`Un morceau ${maj?'majeur':'mineur'} commence avec cette armure (${n} ${sh?'dièse':'bémol'}${n>1?'s':''}).`:`Un morceau ${maj?'majeur':'mineur'} n’a ni dièse ni bémol au début de la portée.`,o=(d,w)=>({...one(txt+' Dans quelle tonalité est-il ? Joue la première note de sa gamme.',d,w),sig:M.sig});
+    if(maj)return o(0,!n?'Sans dièse ni bémol, c’est Do majeur.':sh?'Monte d’un demi-ton à partir du dernier dièse.':n===1?'Un seul bémol : c’est Fa majeur, à retenir.':'L’avant-dernier bémol donne le nom de la tonalité.');
+    return o(0,`Avec cette armure, le majeur serait ${M.name(0)} majeur. Le mineur est une tierce mineure plus bas.`)}
   if(type==='intervalle'){let a,d,h,n;do{a=Math.floor(Math.random()*7);d=1+Math.floor(Math.random()*6);h=k.note(a+d).m-k.note(a).m;n=IVN[d-1][1][h]}while(!n);
     return{type,q:`Joue la note située une ${IVN[d-1][0]} ${n} au-dessus de ${k.name(a)}.`,need:[k.note(a+d).m%12],a:k.name(a+d),why:`${h} demi-ton${h>1?'s':''} au-dessus de ${k.name(a)}.`,hint:[k.note(a+d)]}}
-  if(type==='tonalite'){const M=maj?k:key((pc+3)%12,'majeur'),d=rnd([3,4]);return{type,q:`${M.name(d)} est la ${FUN[d]} d’une gamme majeure. Joue la tonique de cette gamme.`,need:[M.pc],a:M.name(0),why:d===4?'La dominante est une quinte juste au-dessus de la tonique.':'La sous-dominante est une quarte juste au-dessus de la tonique.',hint:[M.note(0)]}}
+  if(type==='tonalite'){const M=maj?k:key((pc+3)%12,'majeur'),d=rnd([3,4]);return{type,q:`${M.name(d)} est la ${d+1}e note d’une gamme majeure (sa ${FUN[d]}). Quelle est cette gamme ? Joue sa première note.`,need:[M.pc],a:M.name(0),why:d===4?'Descends d’une quinte juste.':'Descends d’une quarte juste.',hint:[M.note(0)]}}
   const d=rnd([0,3,4,5]),c=chord(k,d),i=Math.floor(Math.random()*3),ds=[[d,d+2,d+4],[d+2,d+4,d+7],[d+4,d+7,d+9]][i];
   return{type:'accord',q:`Joue l’accord de ${c.name}, ${['à l’état fondamental','premier renversement','deuxième renversement'][i]}.`,need:c.pcs,bass:c.pcs[i],a:ds.map(k.name).join(' '),why:`${['La fondamentale','La tierce','La quinte'][i]} est à la basse.`,hint:ds.map(x=>k.note(x))};
 }
+function armure(sig){const VF=window.Vex?.Flow;if(!VF)return;const d=document.createElement('div');$('j-roll').firstElementChild.append(d);const r=new VF.Renderer(d,VF.Renderer.Backends.SVG);r.resize(360,170);const c=r.getContext();c.scale(1.5,1.5);new VF.Stave(4,0,230).addClef('treble').addKeySignature(sig).setContext(c).draw()}
 function prepTheo(){
   const us=[...new Set(Object.keys(S.sk).map(i=>parseInt(i)))],TY=['degre','relatif','armure','intervalle','tonalite','accord'],Q=[];
   const pick=()=>{const w=TY.map(t=>1+(S.th[t]||0));let z=Math.random()*w.reduce((a,b)=>a+b);return TY.find((_,i)=>(z-=w[i])<0)||'degre'}; // les types ratés sont plus fréquents
-  for(let i=0;i<60&&Q.length<8;i++){const q=question(i<6?TY[i]:pick(),rnd(us));if(!Q.some(p=>p.q===q.q))Q.push(q)}
+  for(let i=0;i<60&&Q.length<5;i++){const q=question(pick(),rnd(us));if(!Q.some(p=>p.q===q.q))Q.push(q)}
   Q.sort(()=>Math.random()-.5);const N=Q.length;let first=0,ok=0;keyboard($('j-kb'),48,83);
   const ask=()=>{hint($('j-kb'),[]);if(!Q.length){next();if(D().pos<D().x.length)wait(3,`${first} sur ${N} du premier coup.${first<N?' Les erreurs ont été revues.':''}`,()=>prepare(),'ok');return}
-    const q=J.q=Q.shift();while(Math.max(...q.hint.map(n=>n.m))>83)q.hint=q.hint.map(n=>({...n,m:n.m-12}));let miss=false,over1=false;page2(q.q,q.again?['Question déjà ratée : à toi de la réussir cette fois.']:[],'txt');over('');$('j-stat').textContent=`${ok} sur ${N}`;
+    const q=J.q=Q.shift();while(Math.max(...q.hint.map(n=>n.m))>83)q.hint=q.hint.map(n=>({...n,m:n.m-12}));let miss=false,over1=false;page2(q.q,q.again?['Question déjà ratée : à toi de la réussir cette fois.']:[],'txt');if(q.sig)armure(q.sig);over('');$('j-stat').textContent=`${ok} sur ${N}`;
     const bad=()=>{if(miss)return;miss=true;if(!q.again)S.th[q.type]=Math.min(4,(S.th[q.type]||0)+1);hint($('j-kb'),q.hint);over(`${q.a}. ${q.why} Joue pour continuer.`,'bad')};
     onNote=m=>{if(over1)return;const p=new Set([...held].map(x=>x%12));
       if(!q.need.includes(m%12)){kcls($('j-kb'),m,'err',true);return bad()}
@@ -1216,11 +1268,11 @@ function prepImp(x,sec=8){
   const k=key(x.pc,x.mode),G=[[()=>'Au moins 24 notes, dont 90 % dans la gamme',ev=>ev.length>=24&&ev.filter(e=>k.s.includes(mod(e.m-k.pc,12))).length>=.9*ev.length],...x.g.map(g=>GOALS[g])];
   $('j-roll').className='page';$('j-roll').innerHTML=`<div class="goals"><h2>${esc([0,1,2,3,4,5,6].map(k.name).join(' '))}</h2>${G.map(g=>`<p>${esc(g[0](k))}</p>`).join('')}</div>`;
   keyboard($('j-kb'),48,83);Object.entries($('j-kb').k).forEach(([m,e])=>e.classList.toggle('in',k.s.includes(mod(m-k.pc,12))));
-  wait(sec===2?2:8,n=>`Lis les consignes : départ dans ${n}`,()=>{over('');const ev=[],end=performance.now()+6e4,ps=[...$('j-roll').querySelectorAll('p')];
+  J.libre=false;wait(sec===2?2:8,n=>`Lis les consignes : départ dans ${n}`,()=>{over('');J.libre=true;const ev=[],end=performance.now()+9e4,ps=[...$('j-roll').querySelectorAll('p')];
     const chk=()=>G.map((g,i)=>{const r=g[1](ev,k);ps[i].classList.toggle('ok',r);return r});
     onNote=(m,v,t)=>{ev.push({m,t,v,h:[...held].map(x=>x%12)});if(!k.s.includes(mod(m-k.pc,12)))kcls($('j-kb'),m,'err',true);chk()};
-    const tick=()=>{const s=Math.ceil((end-performance.now())/1000);$('j-stat').textContent=s>0?`${s} s`:'';if(s===10)over(x.g.includes('finir')?`Dix secondes : prépare la fin sur ${k.name(0)}`:'Dix secondes : prépare la fin');if(s<=0){halt();if(!ev.length)return pause('Je n’ai reçu aucune note. Vérifie le clavier, puis touche Reprendre.');const c=chk(),n=c.filter(Boolean).length;verdict(n===c.length,`${n} consigne${n>1?'s':''} respectée${n>1?'s':''} sur ${c.length}`,'Regarde celles qui restent en noir.')}};
-    J.iv=setInterval(tick,250);tick()});
+    const tick=()=>{const s=Math.ceil((end-performance.now())/1000);$('j-stat').textContent=s>0?`${s} s`:'';if(s===10&&!J.dix){J.dix=true;over(`Dix secondes : termine sur ${k.name(0)}, dans l’octave que tu veux`);hint($('j-kb'),[48,60,72].map(b=>({m:b+k.pc})))}if(s<=0&&(s<=-5||G.every((g,i)=>x.g[i-1]!=='finir'||g[1](ev,k)))){halt();if(!ev.length)return pause('Je n’ai reçu aucune note. Vérifie le clavier, puis touche Reprendre.');const c=chk(),n=c.filter(Boolean).length;verdict(n===c.length,`${n} consigne${n>1?'s':''} respectée${n>1?'s':''} sur ${c.length}`,'Regarde celles qui restent en noir.')}};
+    J.dix=false;J.iv=setInterval(tick,250);tick()});
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&J&&!J.paused)pause('En pause. L’exercice reprendra au début.')});
 
@@ -1228,7 +1280,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&J&&!J.paus
 function progres(){const ds=Object.entries(S.log).filter(([d,m])=>d>today(-7)&&m>=1),mn=Math.round(ds.reduce((a,[,m])=>a+m,0));
   $('g-facts').innerHTML=[[ds.length,'jours travaillés sur 7'],[mn+' min','cette semaine'],[new Set(Object.keys(S.sk).map(i=>parseInt(i))).size+'/24','tonalités commencées'],[Object.values(S.sk).filter(x=>x.due<=today(1)).length,'compétences à revoir d’ici demain']].map(([a,b])=>`<div><b>${a}</b>${b}</div>`).join('');
   $('g-keys').innerHTML=PATH.map((p,u)=>`<button class="${S.sk[u+'g']?'ok':''}" data-k="${u}">${key(...p).title.replace(' harmonique','')}<span class="lv">${Object.entries(FILS).map(([f,n])=>`<span>${n}</span><i><b style="width:${100*(S.sk[u+f]?.l||0)/(levels(u,f).length-1)}%"></b></i>`).join('')}</span></button>`).join('');
-  $('g-at').innerHTML=Object.entries(ATL).map(([a,n])=>{const l=Math.min(S.at[a]?.l||0,ECH[a]),N={r:()=>RYTHMES[l]?.[0],t:()=>TOUCHERS[l]?.n,j:()=>PROG[l]?.[0],o:()=>OREILLE[l]?.n,c:()=>l<ECH.c?'Avec '+CHOIX[Math.floor(l/2)].map(d=>ROM[d]).join(' '):'',v:()=>l<ECH.v?{R:'Main droite',L:'Main gauche',RL:'Deux mains'}[VUE[l].h]:''}[a]();return`<div class="atl"><b>${n}</b><span class="lv"><span>${l} sur ${ECH[a]}</span><i><b style="width:${100*l/ECH[a]}%"></b></i></span><small>${N?'En cours : '+esc(N):'Tout est vu, on entretient'}</small></div>`}).join('');
+  $('g-at').innerHTML=Object.entries(ATL).map(([a,n])=>{const l=Math.min(S.at[a]?.l||0,ECH[a]),N={r:()=>RYTHMES[l]?.[0],t:()=>TOUCHERS[l]?.n,j:()=>PROG[l]?.[0],o:()=>OREILLE[l]?.n,...Object.fromEntries('denp'.split('').map(q=>[q,()=>l<24&&TECH[q][l%6].n+(l>5?`, tour ${Math.floor(l/6)+1}`:'')])),c:()=>l<ECH.c?'Avec '+CHOIX[Math.floor(l/2)].map(d=>ROM[d]).join(' '):'',v:()=>l<ECH.v?{R:'Main droite',L:'Main gauche',RL:'Deux mains'}[VUE[l].h]:''}[a]();return`<div class="atl"><b>${n}</b><span class="lv"><span>${l} sur ${ECH[a]}</span><i><b style="width:${100*l/ECH[a]}%"></b></i></span><small>${N?'En cours : '+esc(N):'Tout est vu, on entretient'}</small></div>`}).join('');
   $('g-txt').value=JSON.stringify(S)}
 $('g-keys').onclick=e=>{const b=e.target.closest('[data-k]');if(b){const[pc,mode]=PATH[b.dataset.k];go('exos');openEx({type:'gamme',pc,mode,hands:'RL',oct:2})}};
 $('g-copy').onclick=()=>{$('g-txt').select();navigator.clipboard?.writeText($('g-txt').value).then(()=>$('g-msg').textContent='Copié.',()=>$('g-msg').textContent='Sélectionné : copie-le à la main.')};
@@ -1239,7 +1291,7 @@ function go(v){view=v;stopRun();endIm();if(rec||W)recOff();$('info').hidden=true
   if(v==='prog')programme();if(v==='progres')progres();if(v==='exos')openEx({});if(v==='impro')openIm({});if(v==='pieces')pieceList();scrollTo(0,0)}
 $('nav').onclick=e=>{if(e.target.dataset.v)go(e.target.dataset.v)};
 let lw=innerWidth;addEventListener('resize',()=>{if(innerWidth===lw)return;lw=innerWidth;if(J&&!J.paused){pause('Écran tourné. Touche Reprendre pour recommencer l’exercice.');return}if(view==='exos'&&spec.type!=='quiz'){stopRun();engrave($('score'),ex)}if(LC){const m=LC;$('l-quit').click();lire(m.all,$('l-title').textContent,m.court);return}if(view==='pieces'&&doc){if(!$('p-piece').hidden)page();if(!$('p-work').hidden)paint($('p-crop').firstElementChild,W.p,W.r)}});
-window.__t={key,fingers,build,chord,PATH,MODES,exoAt,ECH,buildMel,decouper,joursPiece,PATHX:PATH,questionsOreille,total,levels,lesson,question,buildDay,today,GAP,done,short,lirePdf,get lec(){return lec},get LC(){return LC},get J(){return J},S:()=>S,held}; // pour les tests
+window.__t={TECH,GOALS,key,fingers,build,chord,PATH,MODES,exoAt,ECH,buildMel,decouper,joursPiece,PATHX:PATH,questionsOreille,total,levels,lesson,question,buildDay,today,GAP,done,short,lirePdf,get lec(){return lec},get LC(){return LC},get J(){return J},S:()=>S,held}; // pour les tests
 go('prog');connect(false);if(!keeps)info('Ce navigateur ne garde pas les données de cette page : ta progression sera perdue à la fermeture. Ouvre la page depuis une adresse internet plutôt que depuis un fichier.');
 }
 </script>
